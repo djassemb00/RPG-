@@ -150,14 +150,15 @@ object NightShift {
         if (!state.screenOff) {
             return Decision.Wait("الشاشة مضاءة: لعلّك تستخدم الهاتف الآن.")
         }
+        // Idleness has two witnesses and either is enough: the OS's own doze verdict, which
+        // is stricter than we can be, or our own quiet timer. Requiring both would refuse a
+        // phone that Android itself considers asleep, which is the situation the owner
+        // actually described.
         if (!state.deviceIdle && state.idleForMinutes < window.idleMinutes) {
             return Decision.Wait(
                 "لم يمرّ ${window.idleMinutes} دقيقة على آخر استخدام " +
                     "(حتى الآن ${state.idleForMinutes})."
             )
-        }
-        if (state.idleForMinutes < window.idleMinutes) {
-            return Decision.Wait("لم يمرّ ${window.idleMinutes} دقيقة على آخر استخدام بعد.")
         }
         if (state.batteryPercent < window.minBattery) {
             return Decision.Wait(
