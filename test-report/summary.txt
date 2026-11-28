@@ -1,0 +1,19 @@
+total tests: 0
+============================================================
+compiler output:
+e: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/core/GitHubBridge.kt:124:33 Unresolved reference 'Found'.
+e: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/core/GitHubBridge.kt:148:54 Unresolved reference 'id'.
+e: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/core/GitHubBridge.kt:178:33 Unresolved reference 'Found'.
+e: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/core/GitHubBridge.kt:178:44 Unresolved reference 'id'.
+e: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/tools/SelfBuildTools.kt:160:70 Unresolved reference 'Found'.
+e: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/tools/SelfBuildTools.kt:193:67 Unresolved reference 'Found'.
+e: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/tools/SelfBuildTools.kt:197:55 Unresolved reference 'id'.
+FAILURE: Build failed with an exception.
+e: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/core/GitHubBridge.kt:124:33 Unresolved reference 'Found'.
+e: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/core/GitHubBridge.kt:148:54 Unresolved reference 'id'.
+e: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/core/GitHubBridge.kt:178:33 Unresolved reference 'Found'.
+e: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/core/GitHubBridge.kt:178:44 Unresolved reference 'id'.
+e: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/tools/SelfBuildTools.kt:160:70 Unresolved reference 'Found'.
+e: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/tools/SelfBuildTools.kt:193:67 Unresolved reference 'Found'.
+e: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/tools/SelfBuildTools.kt:197:55 Unresolved reference 'id'.
+FAILURE: Build failed with an exception.
