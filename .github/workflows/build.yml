@@ -87,6 +87,34 @@ jobs:
               print("  ✗", line)
           PY
 
+      # Test XML never leaves the runner as an artifact we can read, so on failure the
+      # report is committed into the repo where the agent (and the user) can read it.
+      - name: Commit test report on failure
+        if: failure()
+        run: |
+          set +e
+          mkdir -p test-report
+          cp app/build/test-results/testDebugUnitTest/*.xml test-report/ 2>/dev/null
+          python3 - <<'PY' > test-report/summary.txt 2>&1
+          import glob, xml.etree.ElementTree as ET
+          for f in sorted(glob.glob("test-report/*.xml")):
+              root = ET.parse(f).getroot()
+              for case in root.iter("testcase"):
+                  bad = list(case.iter("failure")) + list(case.iter("error"))
+                  if bad:
+                      print("FAILED:", case.get("classname"), "::", case.get("name"))
+                      print((bad[0].text or bad[0].get("message") or "")[:1500])
+                      print("-" * 60)
+          total = sum(int(ET.parse(f).getroot().get("tests", 0)) for f in glob.glob("test-report/*.xml"))
+          print("total tests:", total)
+          PY
+          cat test-report/summary.txt
+          git config user.name "ci-diagnostics"
+          git config user.email "ci@localhost"
+          git add -f test-report
+          git commit -m "ci: unit test report [skip ci]" || true
+          git push origin "HEAD:${GITHUB_REF_NAME}" || true
+
       - name: Build debug APK
         run: |
           set -o pipefail
