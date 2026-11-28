@@ -35,11 +35,13 @@ class CapabilityAuditTest {
         speakEnabled: Boolean = true,
         backgroundEnabled: Boolean = false,
         backgroundRunning: Boolean = false,
+        nightShiftEnabled: Boolean = false,
+        nightShiftMode: NightShift.Mode? = null,
     ) = CapabilityAudit.Facts(
         providerConfigured, providerEnabled, providerFailing, accessibilityOn,
         shellAvailable, adbPaired, githubConfigured, workflowRegistered,
         hasRecognizer, microphoneGranted, speakEnabled,
-        backgroundEnabled, backgroundRunning,
+        backgroundEnabled, backgroundRunning, nightShiftEnabled, nightShiftMode,
     )
 
     private fun statusOf(f: CapabilityAudit.Facts, name: CapabilityAudit.Name) =
@@ -54,9 +56,20 @@ class CapabilityAuditTest {
     @Test
     fun `a fully configured device reports everything live`() {
         // Background must be explicitly running: it is never assumed, by design.
-        val list = CapabilityAudit.audit(facts(backgroundEnabled = true, backgroundRunning = true))
+        val list = CapabilityAudit.audit(
+            facts(
+                backgroundEnabled = true, backgroundRunning = true,
+                // Even then the night shift is only ever PARTIAL: a build must be installed.
+                nightShiftEnabled = true, nightShiftMode = NightShift.Mode.APPLY,
+            )
+        )
         val blocked = list.filter { it.status == CapabilityAudit.Status.BLOCKED }
         assertTrue("nothing should be blocked, got $blocked", blocked.isEmpty())
+        // The night shift is never LIVE by design: it changes code that must then be installed.
+        assertFalse(
+            "self-modification must never read as fully live",
+            list.any { it.name == CapabilityAudit.Name.NIGHT_SHIFT && it.status == CapabilityAudit.Status.LIVE },
+        )
     }
 
     // --- brain ------------------------------------------------------------------
@@ -199,8 +212,25 @@ class CapabilityAuditTest {
     }
 
     @Test
-    fun `a healthy report says nothing is blocked`() {
-        assertTrue(CapabilityAudit.report(facts()).contains("لا شيء محجوب"))
+    fun `a healthy device still reports the night shift as blocked until enabled`() {
+        // Deliberate: the night shift is off by default, so a fully configured phone is
+        // still not "nothing blocked". Saying otherwise would hide the one capability the
+        // owner must consciously switch on.
+        val report = CapabilityAudit.report(facts())
+        assertTrue(report.contains("محجوب"))
+        assertTrue(report.contains(CapabilityAudit.Name.NIGHT_SHIFT.label))
+    }
+
+    @Test
+    fun `a report says nothing is blocked only when the night shift is on too`() {
+        val report = CapabilityAudit.report(
+            facts(
+                backgroundEnabled = true, backgroundRunning = true,
+                nightShiftEnabled = true, nightShiftMode = NightShift.Mode.PROPOSE,
+            )
+        )
+        assertTrue("with every capability enabled, nothing should be blocked: $report",
+            report.contains("لا شيء محجوب"))
     }
 
     @Test

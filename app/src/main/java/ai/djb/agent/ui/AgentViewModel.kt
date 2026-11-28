@@ -86,6 +86,8 @@ data class UiState(
     val speakReplies: Boolean = false,
     /** Continuous background operation. Off by default: the only setting that costs battery. */
     val backgroundService: Boolean = false,
+    /** Nightly self-development. Off by default, and APPLY must be earned. */
+    val nightShift: Boolean = false,
     val autoLearn: Boolean = true,
     val cloudConfigured: Boolean = false,
     val soulBorn: Boolean = false,
@@ -161,6 +163,7 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
             visionEnabled = s.visionEnabled,
             speakReplies = s.speakReplies,
             backgroundService = s.backgroundService,
+            nightShift = s.nightShift,
             autoLearn = s.autoLearn,
             cloud = _state.value.cloud.copy(
                 url = s.cloudUrl,
@@ -264,6 +267,33 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
         refreshSettings()
     }
 
+    /** Turns the nightly self-development shift on or off. */
+    fun setNightShiftEnabled(enabled: Boolean) {
+        app.settings.nightShift = enabled
+        if (enabled) {
+            // Re-arm now: enabling at 23:00 must not wait for the next reboot.
+            runCatching {
+                ai.djb.agent.services.TaskScheduler.scheduleNightShift(app)
+            }
+            val mode = ai.djb.agent.core.NightShift.modeFor(
+                ai.djb.agent.core.NightShift.State(
+                    runsRecorded = app.metricsSummary().runs,
+                    successRate = app.metricsSummary().successRate ?: 0.0,
+                )
+            )
+            noteVoice(
+                if (mode == ai.djb.agent.core.NightShift.Mode.APPLY) {
+                    "النوبة الليلية مفعّلة: سجلّي يسمح بالتعديل الذاتي داخل صندوق مغلق."
+                } else {
+                    "النوبة الليلية مفعّلة في وضع الاقتراح فقط: التعديل الذاتي يحتاج ٢٠ تشغيلًا بنجاح ٨٠%."
+                }
+            )
+        } else {
+            noteVoice("أُوقفت النوبة الليلية.")
+        }
+        refreshSettings()
+    }
+
     /** Why continuous operation cannot start right now, or a confirmation that it can. */
     fun backgroundBlocker(context: android.content.Context): String =
         ai.djb.agent.core.ForegroundPolicy.startBlocker(
@@ -331,6 +361,9 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
 
     fun submit(task: String) {
         if (task.isBlank()) return
+        // The night shift decides idleness from this timestamp, so every real interaction
+        // must move it forward — otherwise a phone in active use would be declared asleep.
+        app.settings.lastUserInteractionAt = System.currentTimeMillis()
         if (_state.value.running) {
             system("المهمة السابقة لا تزال قيد التنفيذ. أوقفها أولًا.")
             return

@@ -82,6 +82,41 @@ class SettingsStore(private val store: JsonStore) {
         set(value) = put("foreground_running", value)
 
     /**
+     * Let the agent work on itself at night, when the phone is idle.
+     *
+     * Off by default, and the mode it runs in is decided by its own track record — never
+     * by this flag. See [NightShift].
+     */
+    var nightShift: Boolean
+        get() = json().optBoolean("night_shift", false)
+        set(value) = put("night_shift", value)
+
+    /** Local hour the night window opens (0-23). */
+    var nightStartHour: Int
+        get() = json().optInt("night_start_hour", 1)
+        set(value) = put("night_start_hour", value.coerceIn(0, 23))
+
+    /** Local hour the night window closes (0-23), exclusive. */
+    var nightEndHour: Int
+        get() = json().optInt("night_end_hour", 5)
+        set(value) = put("night_end_hour", value.coerceIn(0, 23))
+
+    /** Epoch millis of the last interaction, used to measure idleness honestly. */
+    var lastUserInteractionAt: Long
+        get() = json().optLong("last_interaction_at", 0)
+        set(value) = put("last_interaction_at", value)
+
+    /** Date (ISO) of the last night shift, so it runs at most once per night. */
+    var nightRanOn: String
+        get() = json().optString("night_ran_on", "")
+        set(value) = put("night_ran_on", value)
+
+    /** Minutes already spent in tonight's shift. */
+    var nightSessionMinutes: Int
+        get() = json().optInt("night_session_minutes", 0)
+        set(value) = put("night_session_minutes", value)
+
+    /**
      * Read replies aloud.
      *
      * Off by default: a phone that starts talking in a pocket is alarming, and speech is

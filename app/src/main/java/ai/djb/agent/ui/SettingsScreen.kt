@@ -45,6 +45,7 @@ fun SettingsScreen(
     onSaveBehaviour: (String, Autonomy, Boolean, Int, String, Boolean, Boolean, Boolean) -> Unit,
     onEnableAccessibility: () -> Unit,
     onToggleBackground: (Boolean) -> Unit = {},
+    onToggleNightShift: (Boolean) -> Unit = {},
 ) {
     var name by remember(state.agentName) { mutableStateOf(state.agentName) }
     var autonomy by remember(state.autonomy) { mutableStateOf(state.autonomy) }
@@ -55,6 +56,7 @@ fun SettingsScreen(
     var autoLearn by remember(state.autoLearn) { mutableStateOf(state.autoLearn) }
     var speak by remember(state.speakReplies) { mutableStateOf(state.speakReplies) }
     var background by remember(state.backgroundService) { mutableStateOf(state.backgroundService) }
+    var night by remember(state.nightShift) { mutableStateOf(state.nightShift) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -149,6 +151,25 @@ fun SettingsScreen(
                     MonoLabel("استخلاص درس من كل مهمة ناجحة بعد انتهائها (بلا تأخير عليك).")
                 }
                 Switch(checked = autoLearn, onCheckedChange = { autoLearn = it })
+            }
+        }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("التطوير الذاتي الليلي", style = MaterialTheme.typography.labelLarge)
+                    MonoLabel(ai.djb.agent.core.NightShift.consent)
+                    Spacer(Modifier.height(4.dp))
+                    ai.djb.agent.core.NightShift.limits.forEach {
+                        Text("• $it", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+                Switch(
+                    checked = night,
+                    onCheckedChange = {
+                        night = it
+                        onToggleNightShift(it)
+                    },
+                )
             }
         }
         item {
