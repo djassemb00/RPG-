@@ -61,6 +61,14 @@ class SettingsStore(private val store: JsonStore) {
         get() = json().optBoolean("show_routing", true)
         set(value) = put("show_routing", value)
 
+    /**
+     * Send only the tools relevant to the current step instead of all ~101.
+     * Off restores the old behaviour (every tool, every call) for comparison.
+     */
+    var toolSelection: Boolean
+        get() = json().optBoolean("tool_selection", true)
+        set(value) = put("tool_selection", value)
+
     /** Allow sending screenshots to the model (costs image tokens). */
     var visionEnabled: Boolean
         get() = json().optBoolean("vision_enabled", true)

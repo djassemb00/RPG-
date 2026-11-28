@@ -141,6 +141,17 @@ class AgentEngine(
         var step = 0
         val maxSteps = settings.maxSteps
 
+        // Tools actually used, newest first. Feeds the selector's stickiness rule so a
+        // burst of UI actions keeps its own tools around without re-deriving them.
+        val recentTools = ArrayList<String>()
+        // Last tool output, used for topical continuity in the selector.
+        var lastToolResult = ""
+        // Environment gates, computed once per run: shell and ADB availability do not
+        // change mid-task, and probing them per step would shell out on every loop.
+        val shellOk = shellCapability() != "UNAVAILABLE"
+        val adbOk = registry.adbConnected()
+        val env = ToolSelector.Environment(shellAvailable = shellOk, adbPaired = adbOk)
+
         while (step < maxSteps) {
             if (job?.isCancelled == true) return
             step++
@@ -148,8 +159,26 @@ class AgentEngine(
             // Phase routing: the opening decisions run on the cheap model, tool turns
             // on the strong one. On step 1 there is nothing to execute yet.
             val phase = if (step == 1) AgentPhase.PLAN else AgentPhase.ACT
+            val allSpecs = registry.specs()
+            val menu = if (settings.toolSelection) {
+                ToolSelector.select(
+                    specs = allSpecs,
+                    task = task,
+                    recent = recentTools.toList(),
+                    lastResult = lastToolResult,
+                    env = env,
+                )
+            } else {
+                allSpecs
+            }
+            if (settings.showRouting) {
+                val descChars = allSpecs.sumOf { it.description.length }
+                store.appendLog(
+                    logLine("menu", ToolSelector.explain(allSpecs.size, menu) + " (وصف $descChars حرف)")
+                )
+            }
             val response = try {
-                client.chat(messages, registry.specs(), phase)
+                client.chat(messages, menu, phase)
             } catch (e: Exception) {
                 bus.emit(AgentEvent.Log("فشل الاتصال بالموديل: ${e.message}", LogLevel.ERROR))
                 store.appendLog(logLine("llm_error", e.message.orEmpty()))
@@ -187,6 +216,15 @@ class AgentEngine(
 
                 bus.emit(AgentEvent.ToolFinished(call.name, result))
                 store.appendLog(logLine("tool_end", "${call.name} -> ${result.take(300)}"))
+
+                // Remember the most recently used tool first; the selector keeps these
+                // around for a few steps so a burst of actions doesn't lose its tools.
+                recentTools.remove(call.name)
+                recentTools.add(0, call.name)
+                while (recentTools.size > ToolSelector.STICKY_STEPS) {
+                    recentTools.removeAt(recentTools.size - 1)
+                }
+                lastToolResult = result
                 messages += ChatMessage.tool(call.id, call.name, result.take(4000))
             }
 

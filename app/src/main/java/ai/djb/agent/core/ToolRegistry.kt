@@ -192,6 +192,9 @@ class ToolRegistry(private val ctx: ToolContext) {
 
     fun all(): List<AgentTool> = tools.values.toList()
 
+    /** ADB availability for the tool selector's gates. */
+    fun adbConnected(): Boolean = runCatching { ctx.adb.isConnected() }.getOrDefault(false)
+
     fun specs(): List<ToolSpec> = tools.values.map { it.spec }
 
     fun spec(name: String): ToolSpec? = tools[name]?.spec
