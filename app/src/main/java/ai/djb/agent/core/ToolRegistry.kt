@@ -12,6 +12,7 @@ import ai.djb.agent.tools.SelfBuildTools
 import ai.djb.agent.tools.SelfCodeTools
 import ai.djb.agent.tools.ShellTools
 import ai.djb.agent.tools.SkillAuthoringTools
+import ai.djb.agent.tools.BackgroundTools
 import ai.djb.agent.tools.CapabilityTools
 import ai.djb.agent.tools.CloudTools
 import ai.djb.agent.tools.GrowthTools
@@ -123,6 +124,7 @@ class ToolRegistry(private val ctx: ToolContext) {
         register(SelfBuildTools.WriteFile())
         register(SelfBuildTools.Staged())
         register(CapabilityTools.Capabilities())
+        register(BackgroundTools.BackgroundStatus())
         register(SelfBuildTools.Check())
         register(SelfBuildTools.Build())
         register(SelfBuildTools.BuildStatus())

@@ -84,6 +84,8 @@ data class UiState(
     val visionEnabled: Boolean = true,
     /** Read replies aloud. Off by default: a phone that talks in a pocket is alarming. */
     val speakReplies: Boolean = false,
+    /** Continuous background operation. Off by default: the only setting that costs battery. */
+    val backgroundService: Boolean = false,
     val autoLearn: Boolean = true,
     val cloudConfigured: Boolean = false,
     val soulBorn: Boolean = false,
@@ -158,6 +160,7 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
             adbLastError = app.adb.config().lastError,
             visionEnabled = s.visionEnabled,
             speakReplies = s.speakReplies,
+            backgroundService = s.backgroundService,
             autoLearn = s.autoLearn,
             cloud = _state.value.cloud.copy(
                 url = s.cloudUrl,
@@ -228,6 +231,46 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
         }
         return true
     }
+
+    // ------------------------------------------------- continuous operation
+
+    /** Whether the owner has enabled continuous background operation. */
+    fun backgroundEnabled(): Boolean = app.settings.backgroundService
+
+    /**
+     * Turns continuous operation on or off.
+     *
+     * Enabling is the user's decision and only starts the service after they confirm in the
+     * UI; disabling stops it immediately and clears the persistent notification. The agent
+     * never calls this itself.
+     */
+    fun setBackgroundEnabled(context: android.content.Context, enabled: Boolean) {
+        app.settings.backgroundService = enabled
+        if (enabled) {
+            val started = ai.djb.agent.services.AgentForegroundService.start(context)
+            noteVoice(
+                if (started) {
+                    "بدأ التشغيل المستمر. ستجد إشعارًا دائمًا، وفيه زر إيقاف."
+                } else {
+                    "لم يبدأ التشغيل المستمر: ${backgroundBlocker(context)}"
+                }
+            )
+        } else {
+            ai.djb.agent.services.AgentForegroundService.stop(context)
+            // Also clear the flag here: if the service was already gone, nothing else will.
+            app.settings.foregroundRunning = false
+            noteVoice("أُوقف التشغيل المستمر، وأُزيل الإشعار.")
+        }
+        refreshSettings()
+    }
+
+    /** Why continuous operation cannot start right now, or a confirmation that it can. */
+    fun backgroundBlocker(context: android.content.Context): String =
+        ai.djb.agent.core.ForegroundPolicy.startBlocker(
+            enabledByUser = app.settings.backgroundService,
+            hasProvider = app.client.hasUsableProvider(),
+            alreadyRunning = app.settings.foregroundRunning,
+        ) ?: "جاهز للعمل."
 
     /** Surfaces a voice-related note in the feed, e.g. a refused permission. */
     fun noteVoice(message: String) {

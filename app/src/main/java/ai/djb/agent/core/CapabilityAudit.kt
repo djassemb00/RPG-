@@ -41,6 +41,7 @@ object CapabilityAudit {
         SHELL("الطرفية: أوامر النظام"),
         SELF_BUILD("البناء الذاتي: تعديل كودك"),
         VOICE("الصوت: سماع وقراءة"),
+        BACKGROUND("الخلفية: عمل والمحادثة مغلقة"),
     }
 
     enum class Status { LIVE, PARTIAL, BLOCKED }
@@ -65,6 +66,8 @@ object CapabilityAudit {
         val hasRecognizer: Boolean = false,
         val microphoneGranted: Boolean = false,
         val speakEnabled: Boolean = false,
+        val backgroundEnabled: Boolean = false,
+        val backgroundRunning: Boolean = false,
     )
 
     data class Capability(
@@ -83,6 +86,23 @@ object CapabilityAudit {
         }
     }
 
+    private fun background(f: Facts): Capability = when {
+        f.backgroundRunning -> Capability(
+            Name.BACKGROUND, Status.LIVE,
+            works = "أعمل الآن والمحادثة مغلقة، مع إشعار دائم وفيه زر إيقاف",
+        )
+        f.backgroundEnabled -> Capability(
+            Name.BACKGROUND, Status.PARTIAL,
+            works = "مفعّل لكنه غير عامل حاليًا",
+            missing = "سيعمل عند فتح التطبيق. المهام المجدولة تعمل بلا واجهة في كل الأحوال.",
+        )
+        else -> Capability(
+            Name.BACKGROUND, Status.PARTIAL,
+            works = "المهام المجدولة تعمل بلا واجهة (بحد أدنى ١٥ دقيقة)",
+            missing = "العمل المتصل يحتاج تفعيله من الإعدادات: يستهلك بطارية، فلا أفعّله بنفسي.",
+        )
+    }
+
     /**
      * Judges each capability.
      *
@@ -96,6 +116,7 @@ object CapabilityAudit {
         shell(f),
         selfBuild(f),
         voice(f),
+        background(f),
     )
 
     private fun brain(f: Facts): Capability = when {

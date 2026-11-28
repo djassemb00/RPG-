@@ -33,10 +33,13 @@ class CapabilityAuditTest {
         hasRecognizer: Boolean = true,
         microphoneGranted: Boolean = true,
         speakEnabled: Boolean = true,
+        backgroundEnabled: Boolean = false,
+        backgroundRunning: Boolean = false,
     ) = CapabilityAudit.Facts(
         providerConfigured, providerEnabled, providerFailing, accessibilityOn,
         shellAvailable, adbPaired, githubConfigured, workflowRegistered,
         hasRecognizer, microphoneGranted, speakEnabled,
+        backgroundEnabled, backgroundRunning,
     )
 
     private fun statusOf(f: CapabilityAudit.Facts, name: CapabilityAudit.Name) =
@@ -50,7 +53,8 @@ class CapabilityAuditTest {
 
     @Test
     fun `a fully configured device reports everything live`() {
-        val list = CapabilityAudit.audit(facts())
+        // Background must be explicitly running: it is never assumed, by design.
+        val list = CapabilityAudit.audit(facts(backgroundEnabled = true, backgroundRunning = true))
         val blocked = list.filter { it.status == CapabilityAudit.Status.BLOCKED }
         assertTrue("nothing should be blocked, got $blocked", blocked.isEmpty())
     }
