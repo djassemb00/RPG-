@@ -130,6 +130,8 @@ object ToolSelector {
         "lesson" to listOf("learn_lesson", "list_lessons", "training_stats"),
         "تدريب" to listOf("export_training", "training_stats"),
         "أداء" to listOf("run_report", "growth_report", "training_stats"),
+        "بناء" to listOf("self_build", "self_build_check", "self_build_status"),
+        "workflow" to listOf("self_build_check", "self_build", "self_build_status"),
         "performance" to listOf("run_report", "growth_report"),
         "نجاح" to listOf("run_report", "growth_report"),
         "training" to listOf("export_training", "training_stats"),

@@ -126,6 +126,54 @@ class SelfBuildTools {
         }
     }
 
+    /**
+     * Reports whether the self-build door is actually wired, before anyone walks into it.
+     *
+     * The 404 this exists for was invisible from inside the app: the tool said "not found"
+     * with no hint that the cause was a repository fact (the workflow file had never
+     * reached the default branch), not a bug. Diagnosing is cheaper than dispatching.
+     */
+    class Check : AgentTool {
+        override val spec = ToolSpec(
+            name = "self_build_check",
+            description = """
+                تحقّق من جاهزية بوابة البناء الذاتي قبل استخدامها: هل الـ workflow مسجّل
+                على الفرع الافتراضي؟ ما اسمه ومعرّفه؟ إن لم يكن مسجّلًا فالمشكلة في المستودع
+                لا في الكود، وسأقول لك بالتحديد ما ينقص.
+            """.trimIndent(),
+            risk = Risk.LOW,
+        )
+
+        override suspend fun execute(args: JSONObject, ctx: ToolContext): String {
+            if (!ctx.github.isConfigured()) {
+                return "ERROR: البناء الذاتي غير مضبوط: التوكن والمستودع مطلوبان في الإعدادات."
+            }
+            val available = ctx.github.workflows()
+                ?: return "ERROR: تعذّرت قراءة قائمة الـ workflows. تحقّق من التوكن وصلاحية Actions."
+
+            val resolution = ai.djb.agent.core.WorkflowResolver.resolve(
+                available, ctx.settings.githubWorkflow
+            )
+            return buildString {
+                append(ai.djb.agent.core.WorkflowResolver.explain(resolution))
+                append('\n')
+                if (resolution is ai.djb.agent.core.WorkflowResolver.Found) {
+                    append("جاهز: يمكن استخدام self_build الآن.")
+                } else {
+                    append("غير جاهز. لن أرسل تعديلًا سيفشل حتمًا.")
+                    if (available.isEmpty()) {
+                        append('\n')
+                        append(
+                            "السبب الأرجح: لا ملفات workflows على الفرع الافتراضي. " +
+                                "انقل الفرع الذي يحتوي .github/workflows إلى الفرع الافتراضي، " +
+                                "ثم أعد الفحص."
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     class BuildStatus : AgentTool {
         override val spec = ToolSpec(
             name = "self_build_status",
@@ -139,7 +187,14 @@ class SelfBuildTools {
         override suspend fun execute(args: JSONObject, ctx: ToolContext): String {
             if (!ctx.github.isConfigured()) return "ERROR: البناء الذاتي غير مضبوط."
 
-            val run = ctx.github.latestRun()
+            // Resolve first: "cannot read status" and "no workflow is registered" are
+            // different problems, and only the second one has a fix the user can apply.
+            val resolution = ctx.github.resolveWorkflow()
+            if (resolution !is ai.djb.agent.core.WorkflowResolver.Found) {
+                return "ERROR: " + ai.djb.agent.core.WorkflowResolver.explain(resolution)
+            }
+
+            val run = ctx.github.latestRun(resolution.id)
                 ?: return "ERROR: تعذّرت قراءة حالة الـ workflow (تحقّق من المستودع والتوكن)."
 
             if (!run.finished) {

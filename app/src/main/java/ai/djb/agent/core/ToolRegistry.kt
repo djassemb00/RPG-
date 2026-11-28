@@ -121,6 +121,7 @@ class ToolRegistry(private val ctx: ToolContext) {
         // --- adding a capability it doesn't have: write, build, read errors, retry ---
         register(SelfBuildTools.WriteFile())
         register(SelfBuildTools.Staged())
+        register(SelfBuildTools.Check())
         register(SelfBuildTools.Build())
         register(SelfBuildTools.BuildStatus())
 

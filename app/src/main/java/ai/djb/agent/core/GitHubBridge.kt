@@ -89,6 +89,25 @@ class GitHubBridge(private val settings: SettingsStore) {
         }
     }.getOrNull()
 
+    /** Every workflow GitHub will accept a dispatch for, or null if the call failed. */
+    fun workflows(): List<WorkflowResolver.Entry>? = runCatching {
+        http.newCall(builder("/actions/workflows").get().build()).execute().use { res ->
+            if (!res.isSuccessful) return null
+            WorkflowResolver.parse(res.body?.string().orEmpty())
+        }
+    }.getOrNull()
+
+    /**
+     * Resolves the configured workflow against what GitHub actually has registered.
+     *
+     * Separate and public so the UI can show the diagnosis *before* the user waits for a
+     * dispatch that would only fail with a bare 404.
+     */
+    fun resolveWorkflow(): WorkflowResolver.Resolution {
+        val entries = workflows().orEmpty()
+        return WorkflowResolver.resolve(entries, settings.githubWorkflow)
+    }
+
     /**
      * Dispatches the self-build. `files` maps a repo path to its full new content.
      * Returns the run id to poll, or an error string.
@@ -98,6 +117,13 @@ class GitHubBridge(private val settings: SettingsStore) {
             return Result.failure(IllegalStateException("GitHub غير مضبوط: التوكن والمستودع مطلوبان."))
         }
         if (files.isEmpty()) return Result.failure(IllegalArgumentException("لا ملفات للتعديل."))
+
+        // Resolve before sending. A 404 from the dispatch endpoint says only "missing";
+        // asking first tells us *what exists* and *why this one is not among them*.
+        val target = when (val resolution = resolveWorkflow()) {
+            is WorkflowResolver.Found -> resolution
+            else -> return Result.failure(IllegalStateException(WorkflowResolver.explain(resolution)))
+        }
 
         val payload = JSONObject().apply {
             put("ref", settings.githubBranch)
@@ -119,7 +145,7 @@ class GitHubBridge(private val settings: SettingsStore) {
 
         return try {
             http.newCall(
-                builder("/actions/workflows/${settings.githubWorkflow}/dispatches")
+                builder("/actions/workflows/${target.id}/dispatches")
                     .post(payload.toRequestBody("application/json".toMediaType()))
                     .build()
             ).execute().use { res ->
@@ -141,10 +167,19 @@ class GitHubBridge(private val settings: SettingsStore) {
         }
     }
 
-    /** Most recent self-build run, so the phone can poll without knowing the id. */
-    fun latestRun(workflow: String = settings.githubWorkflow): Run? = runCatching {
+    /**
+     * Most recent self-build run, so the phone can poll without knowing the run id.
+     *
+     * Takes a workflow *id*, never a filename: GitHub's runs endpoint accepts either, but
+     * the filename is exactly what does not exist in the situation this has to report on.
+     */
+    fun latestRun(workflowId: Long = 0L): Run? = runCatching {
+        val target = if (workflowId > 0) workflowId.toLong() else when (val r = resolveWorkflow()) {
+            is WorkflowResolver.Found -> r.id
+            else -> return null
+        }
         http.newCall(
-            builder("/actions/workflows/$workflow/runs?per_page=1")
+            builder("/actions/workflows/$target/runs?per_page=1")
                 .get()
                 .build()
         ).execute().use { res ->
