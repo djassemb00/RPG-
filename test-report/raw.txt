@@ -20,6 +20,7 @@ Daemon will be stopped at the end of the build
 > Task :app:javaPreCompileDebug FROM-CACHE
 > Task :app:preDebugUnitTestBuild UP-TO-DATE
 > Task :app:javaPreCompileDebugUnitTest FROM-CACHE
+
 > Task :app:compileDebugKotlin
 w: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/ui/AgentRoot.kt:115:48 'val Icons.Filled.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Chat.
 w: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/ui/BackupScreen.kt:58:43 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
@@ -41,14 +42,11 @@ w: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/ui/UpgradeS
 
 > Task :app:testDebugUnitTest FAILED
 
-CapabilityAuditTest > a healthy report says nothing is blocked FAILED
-    java.lang.AssertionError at CapabilityAuditTest.kt:216
-
 NightShiftTest > the OS declaring the device idle is accepted on its own FAILED
     java.lang.AssertionError at NightShiftTest.kt:118
 
-199 tests completed, 2 failed
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1795909707336.json
+200 tests completed, 1 failed
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1795909819962.json
 
 FAILURE: Build failed with an exception.
 
@@ -225,5 +223,5 @@ Caused by: org.gradle.api.internal.exceptions.MarkedVerificationException: There
 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:48)
 
 
-BUILD FAILED in 58s
+BUILD FAILED in 47s
 24 actionable tasks: 11 executed, 13 from cache
