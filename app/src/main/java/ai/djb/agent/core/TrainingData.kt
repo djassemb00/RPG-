@@ -74,29 +74,35 @@ class TrainingData(private val store: JsonStore) {
      * requires the provider's exact format per model, and guessing it produces a dataset
      * that trains the wrong thing. The plan-as-text format is stable across providers.
      */
-    fun toJsonl(examples: List<Example> = examples(), agentName: String = "djb"): String =
-        examples.joinToString("\n") { ex ->
-            JSONObject().apply {
-                put("messages", JSONArray().apply {
-                    put(JSONObject().apply {
-                        put("role", "system")
-                        put(
-                            "content",
-                            "أنت $agentName، وكيل أندرويد عملي. تخطّط بمهارات وأدوات متاحة، " +
-                                "وتذكر النتيجة الحقيقية فقط."
-                        )
-                    })
-                    put(JSONObject().apply {
-                        put("role", "user")
-                        put("content", ex.task)
-                    })
-                    put(JSONObject().apply {
-                        put("role", "assistant")
-                        put("content", renderPlan(ex))
-                    })
+    fun toJsonl(examples: List<Example> = examples(), agentName: String = "djb"): String {
+        val shape = shapeOnly(agentName)
+        return examples.joinToString("\n") { ex -> shape(ex).toString() }
+    }
+
+    /**
+     * The conversation shape, exposed so the format can be unit-tested without an audit
+     * log. A wrong shape is invisible until a provider rejects the whole dataset.
+     */
+    fun shapeOnly(agentName: String = "djb"): (Example) -> JSONObject = { ex ->
+        val system = "أنت $agentName، وكيل أندرويد عملي. تخطّط بمهارات وأدوات متاحة، " +
+            "وتذكر النتيجة الحقيقية فقط."
+        JSONObject().apply {
+            put("messages", JSONArray().apply {
+                put(JSONObject().apply {
+                    put("role", "system")
+                    put("content", system)
                 })
-            }.toString()
+                put(JSONObject().apply {
+                    put("role", "user")
+                    put("content", ex.task)
+                })
+                put(JSONObject().apply {
+                    put("role", "assistant")
+                    put("content", renderPlan(ex))
+                })
+            })
         }
+    }
 
     /** The assistant target: the exact successful sequence plus its observed outcome. */
     private fun renderPlan(ex: Example): String = buildString {

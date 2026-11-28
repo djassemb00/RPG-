@@ -58,6 +58,35 @@ jobs:
           echo "bundled: $(ls app/src/main/assets/source | wc -l) files"
           ls app/src/main/assets/source | head -3
 
+      # Tests run before the APK is built: a red test must stop the pipeline, otherwise
+      # "the build passed" would keep meaning only "the code compiles".
+      - name: Run unit tests
+        run: |
+          set -o pipefail
+          gradle :app:testDebugUnitTest --stacktrace --no-daemon 2>&1 | tee test-output.txt
+
+      - name: Publish test results
+        if: always()
+        run: |
+          echo "== summary =="
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          files = glob.glob("app/build/test-results/testDebugUnitTest/*.xml")
+          total = failed = skipped = 0
+          failures = []
+          for f in files:
+              root = ET.parse(f).getroot()
+              total += int(root.get("tests", 0))
+              failed += int(root.get("failures", 0)) + int(root.get("errors", 0))
+              skipped += int(root.get("skipped", 0))
+              for case in root.iter("testcase"):
+                  for bad in list(case.iter("failure")) + list(case.iter("error")):
+                      failures.append(f"{case.get('classname')}.{case.get('name')}: {(bad.get('message') or '')[:200]}")
+          print(f"tests={total} failures={failed} skipped={skipped}")
+          for line in failures[:20]:
+              print("  ✗", line)
+          PY
+
       - name: Build debug APK
         run: |
           set -o pipefail

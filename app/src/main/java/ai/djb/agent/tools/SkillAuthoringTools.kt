@@ -126,7 +126,7 @@ class SkillAuthoringTools {
                     ctx.store.readSkills().joinToString { it.name }
                 }"
 
-            val runtime = SkillRuntime(ctx)
+            val runtime = SkillRuntime()
             val params = args.optJSONObject("params") ?: JSONObject()
             val outcome = runtime.run(skill, params) { step ->
                 registry.invoke(step.tool, step.args, ai.djb.agent.core.Autonomy.FULL) { _, _ -> true }

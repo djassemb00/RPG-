@@ -35,6 +35,10 @@ android {
         jvmTarget = "17"
     }
 
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -61,5 +65,10 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.9.1")
     // Pure-Kotlin ADB client: speaks the ADB protocol over TCP, no adb binary needed.
     implementation("dev.mobile:dadb:1.2.10")
+
+    // Unit tests run on the JVM: they cover the pure logic (schema, skills, guards,
+    // training data) which is where the bugs that reached CI actually lived.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

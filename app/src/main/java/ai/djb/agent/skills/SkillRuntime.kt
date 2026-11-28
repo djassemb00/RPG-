@@ -3,7 +3,6 @@ package ai.djb.agent.skills
 import ai.djb.agent.core.Skill
 import ai.djb.agent.core.SkillBranch
 import ai.djb.agent.core.SkillStep
-import ai.djb.agent.core.ToolContext
 import org.json.JSONObject
 
 /**
@@ -16,7 +15,8 @@ import org.json.JSONObject
  *  - `branches`: the result of a step decides which follow-up steps run, which is how
  *    a plan recovers instead of dying ("didn't find the button → go through Settings")
  */
-class SkillRuntime(private val ctx: ToolContext) {
+/** Dependency-free on purpose: the runner is pure logic over a supplied invoke(). */
+class SkillRuntime {
 
     data class Outcome(
         val transcript: String,

@@ -221,5 +221,5 @@ class ToolRegistry(private val ctx: ToolContext) {
         }
     }
 
-    fun skillRuntime(): SkillRuntime = SkillRuntime(ctx)
+    fun skillRuntime(): SkillRuntime = SkillRuntime()
 }
