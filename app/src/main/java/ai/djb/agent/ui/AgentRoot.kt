@@ -1,7 +1,14 @@
 package ai.djb.agent.ui
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -29,10 +36,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +66,21 @@ fun AgentRoot(app: AgentApp) {
     var tab by remember { mutableStateOf(Tab.CHAT) }
     var settingsVersion by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
+
+    // Microphone permission is held as UI state, re-read whenever the app returns to the
+    // foreground, because the owner can revoke it in system settings while we are away.
+    var micGranted by remember { mutableStateOf(
+        ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+    ) }
+    val micRequest = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        micGranted = granted
+        if (!granted) {
+            vm.noteVoice("لم يُمنح إذن الميكروفون. المحادثة تعمل بالكتابة، والردود تُقرأ بصوت إن فعّلت ذلك.")
+        }
+    }
 
     // Re-check accessibility + config whenever the app comes back to the foreground.
     LaunchedEffect(tab, settingsVersion) { vm.onResume() }
@@ -134,6 +156,19 @@ fun AgentRoot(app: AgentApp) {
                         )
                     },
                     onGoSettings = { tab = Tab.SETTINGS },
+                    voiceAvailable = vm.voiceAvailable() && micGranted,
+                    onStartListening = { onResult, onStatus ->
+                        // The runtime permission is asked here, in the UI, and only when
+                        // the owner taps the microphone. The agent never asks for itself.
+                        if (!micGranted) {
+                            micRequest.launch(Manifest.permission.RECORD_AUDIO)
+                            onStatus("امنح إذن الميكروفون ثم اضغط مرة أخرى. القرار قرارك.")
+                            false
+                        } else {
+                            vm.startListening(onResult, onStatus)
+                        }
+                    },
+                    onStopListening = vm::stopListening,
                 )
                 Tab.SKILLS -> SkillsScreen(
                     vm = vm,

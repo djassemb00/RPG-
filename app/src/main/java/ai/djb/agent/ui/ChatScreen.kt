@@ -51,8 +51,16 @@ fun ChatScreen(
     onClear: () -> Unit,
     onEnableAccessibility: () -> Unit,
     onGoSettings: () -> Unit,
+    voiceAvailable: Boolean = false,
+    onStartListening: ((String) -> Unit, (String) -> Unit) -> Boolean = { _, _ -> false },
+    onStopListening: () -> Unit = {},
 ) {
     var input by rememberSaveable { mutableStateOf("") }
+    // Live transcription while the user speaks, shown above the field so it can be
+    // corrected before it is sent. Empty and not listening means "quiet".
+    var heard by remember { mutableStateOf("") }
+    var listening by remember { mutableStateOf(false) }
+    var voiceNote by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
 
     LaunchedEffect(state.feed.size) {
@@ -87,6 +95,18 @@ fun ChatScreen(
             item { Spacer(Modifier.height(8.dp)) }
         }
 
+        if (listening || heard.isNotBlank() || voiceNote.isNotBlank()) {
+            Text(
+                text = when {
+                    heard.isNotBlank() -> "أسمع: $heard"
+                    listening -> "أستمع…"
+                    else -> voiceNote
+                },
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        }
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -102,6 +122,37 @@ fun ChatScreen(
                 shape = RoundedCornerShape(18.dp),
             )
             Spacer(Modifier.width(8.dp))
+
+            // The microphone sits beside send, never instead of it: typing must keep
+            // working when the permission was refused or the room is too loud.
+            if (voiceAvailable && !state.running) {
+                IconButton(
+                    onClick = {
+                        if (listening) {
+                            onStopListening()
+                            listening = false
+                            heard = ""
+                        } else {
+                            voiceNote = ""
+                            listening = onStartListening(
+                                { text ->
+                                    // A spoken task takes the same path typing does, so it
+                                    // is never a second-class request.
+                                    onSubmit(text)
+                                    listening = false
+                                    heard = ""
+                                },
+                                { status -> heard = status },
+                            )
+                            if (!listening) voiceNote = "تعذّر بدء الاستماع."
+                        }
+                    },
+                ) {
+                    Text(if (listening) "◼" else "🎙", style = MaterialTheme.typography.titleMedium)
+                }
+                Spacer(Modifier.width(4.dp))
+            }
+
             if (state.running) {
                 IconButton(onClick = onStop) {
                     Icon(Icons.Filled.Stop, contentDescription = "إيقاف", tint = MaterialTheme.colorScheme.error)

@@ -52,6 +52,7 @@ fun SettingsScreen(
     var extra by remember(state.extraInstruction) { mutableStateOf(state.extraInstruction) }
     var vision by remember(state.visionEnabled) { mutableStateOf(state.visionEnabled) }
     var autoLearn by remember(state.autoLearn) { mutableStateOf(state.autoLearn) }
+    var speak by remember(state.speakReplies) { mutableStateOf(state.speakReplies) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -149,6 +150,18 @@ fun SettingsScreen(
             }
         }
         item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("اقرأ الردود بصوت", style = MaterialTheme.typography.labelLarge)
+                    MonoLabel(
+                        "يُقرأ الردّ بصوت عالٍ عند انتهاء المهمة. " +
+                            "لا يُقرأ أبدًا ردّ يحتوي مفتاحًا أو كلمة مرور — الشاشة يمكن الابتعاد عنها، والصوت لا."
+                    )
+                }
+                Switch(checked = speak, onCheckedChange = { speak = it })
+            }
+        }
+        item {
             OutlinedTextField(
                 value = steps,
                 onValueChange = { steps = it.filter(Char::isDigit).take(2) },
@@ -179,6 +192,7 @@ fun SettingsScreen(
                         extra,
                         vision,
                         autoLearn,
+                        speak,
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),

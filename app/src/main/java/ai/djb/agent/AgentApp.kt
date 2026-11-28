@@ -111,6 +111,15 @@ class AgentApp : Application() {
     lateinit var soul: Soul
         private set
 
+    /**
+     * Microphone and speaker.
+     *
+     * Created here so a single instance owns the microphone for the process lifetime:
+     * two recognisers would fight over it, and a leaked one holds it open.
+     */
+    lateinit var voice: VoiceEngine
+        private set
+
     override fun onCreate() {
         super.onCreate()
         store = JsonStore(File(filesDir, "agent").apply { mkdirs() })
@@ -137,6 +146,7 @@ class AgentApp : Application() {
         github = GitHubBridge(settings)
         installer = SelfInstaller(this, store, settings)
         soul = Soul(store)
+        voice = VoiceEngine(this)
 
         val context = ToolContext(
             this, store, settings, permissions, bus, shell, adb, backup,

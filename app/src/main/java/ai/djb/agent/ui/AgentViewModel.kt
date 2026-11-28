@@ -82,6 +82,8 @@ data class UiState(
     val adbBusy: Boolean = false,
     val adbResult: String? = null,
     val visionEnabled: Boolean = true,
+    /** Read replies aloud. Off by default: a phone that talks in a pocket is alarming. */
+    val speakReplies: Boolean = false,
     val autoLearn: Boolean = true,
     val cloudConfigured: Boolean = false,
     val soulBorn: Boolean = false,
@@ -155,6 +157,7 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
             adbKeyFingerprint = app.adb.keyFingerprint(),
             adbLastError = app.adb.config().lastError,
             visionEnabled = s.visionEnabled,
+            speakReplies = s.speakReplies,
             autoLearn = s.autoLearn,
             cloud = _state.value.cloud.copy(
                 url = s.cloudUrl,
@@ -173,9 +176,74 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
 
     fun onResume() = refreshSettings()
 
+    // ------------------------------------------------------------------ voice
+
+    /**
+     * Reads the answer aloud, when the owner asked for it.
+     *
+     * Two gates, both deliberate: the setting must be on (it is off by default, because
+     * a phone that starts talking unexpectedly is alarming), and [VoicePolicy] must allow
+     * the text — a reply containing a key or password is never spoken, and the refusal is
+     * shown rather than swallowed so the silence makes sense.
+     */
+    private fun speakIfEnabled(answer: String) {
+        if (!app.settings.speakReplies) return
+        val blocker = app.voice.speak(answer, "answer-${System.currentTimeMillis()}")
+        if (blocker != null) {
+            add(FeedItem(0, FeedKind.SYSTEM, "الصوت", blocker, now()))
+        }
+    }
+
+    /** Whether this device can listen at all (recogniser + TTS present). */
+    fun voiceAvailable(): Boolean = app.voice.hasRecognizer()
+
+    /**
+     * Starts listening for a spoken task.
+     *
+     * The microphone permission is *not* requested here. If it is missing the engine
+     * reports that plainly and this returns false, because granting the microphone is a
+     * decision the owner makes, not one the agent takes on their behalf.
+     */
+    fun startListening(onResult: (String) -> Unit, onStatus: (String) -> Unit): Boolean {
+        val error = app.voice.startListening { event ->
+            when (event) {
+                is ai.djb.agent.core.VoiceEngine.Event.Heard -> {
+                    onStatus("")
+                    onResult(event.text)
+                }
+                is ai.djb.agent.core.VoiceEngine.Event.Partial -> onStatus(event.text)
+                is ai.djb.agent.core.VoiceEngine.Event.Failed -> {
+                    // Shown either way: silence and noise are normal, so the message
+                    // says "retry" rather than raising an alarm.
+                    onStatus(event.message)
+                    add(FeedItem(0, FeedKind.SYSTEM, "الصوت", event.message, now()))
+                }
+                is ai.djb.agent.core.VoiceEngine.Event.Spoken -> Unit
+            }
+        }
+        if (error != null) {
+            onStatus(error)
+            add(FeedItem(0, FeedKind.SYSTEM, "الصوت", error, now()))
+            return false
+        }
+        return true
+    }
+
+    /** Surfaces a voice-related note in the feed, e.g. a refused permission. */
+    fun noteVoice(message: String) {
+        add(FeedItem(0, FeedKind.SYSTEM, "الصوت", message, now()))
+    }
+
+    fun stopListening() = app.voice.stopListening()
+
+    fun stopSpeaking() = app.voice.stopSpeaking()
+
     private fun handle(event: AgentEvent) {
         when (event) {
-            is AgentEvent.Answer -> add(FeedItem(0, FeedKind.ANSWER, "النتيجة", event.text, now()))
+            is AgentEvent.Answer -> {
+                add(FeedItem(0, FeedKind.ANSWER, "النتيجة", event.text, now()))
+                speakIfEnabled(event.text)
+            }
             is AgentEvent.Log -> add(
                 FeedItem(
                     0,
@@ -417,6 +485,7 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
         extra: String,
         vision: Boolean,
         autoLearn: Boolean,
+        speak: Boolean = false,
     ) {
         app.settings.agentName = name
         app.settings.autonomy = autonomy
@@ -425,6 +494,10 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
         app.settings.extraInstruction = extra
         app.settings.visionEnabled = vision
         app.settings.autoLearn = autoLearn
+        app.settings.speakReplies = speak
+        // Turning speech off must silence the current utterance immediately, not after
+        // it finishes talking to an empty room.
+        if (!speak) app.voice.stopSpeaking()
         userPrefsSaved()
     }
 
@@ -1122,5 +1195,9 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
     override fun onCleared() {
         super.onCleared()
         app.bus.emit(AgentEvent.RunningChanged(false))
+        // A recogniser left alive keeps the microphone open after the screen is gone,
+        // which any user would reasonably read as spyware. Release both engines here.
+        app.voice.stopListening()
+        app.voice.stopSpeaking()
     }
 }
