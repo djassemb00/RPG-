@@ -1,0 +1,192 @@
+name: build-apk
+
+on:
+  push:
+    branches:
+      - arena/b5620ef9-rpg
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-debug-apk:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # The ubuntu-latest image already ships an Android SDK; no extra setup action.
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Accept Android SDK licenses
+        run: yes | ${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager --licenses || true
+
+      - name: Show toolchain
+        run: |
+          java -version
+          gradle --version
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          ls "$ANDROID_SDK_ROOT/platforms" || true
+
+      # The self-edit feature reads the app's own sources from assets. The snapshot is
+      # rebuilt here (never committed) so every APK carries exactly the code it was
+      # built from — a stale snapshot would let the agent 'patch' code that no longer
+      # exists, which is worse than no feature at all.
+      - name: Bundle source snapshot for self-inspection
+        run: |
+          rm -rf app/src/main/assets/source
+          mkdir -p app/src/main/assets/source
+          cd app/src/main/java
+          find . -name '*.kt' -print0 | while IFS= read -r -d '' f; do
+            flat=$(echo "${f#./}" | sed 's|/|__|g')
+            cp "$f" "../assets/source/$flat"
+          done
+          cd "$GITHUB_WORKSPACE"
+          echo "bundled: $(ls app/src/main/assets/source | wc -l) files"
+          ls app/src/main/assets/source | head -3
+
+      # Tests run before the APK is built: a red test must stop the pipeline, otherwise
+      # "the build passed" would keep meaning only "the code compiles".
+      - name: Run unit tests
+        run: |
+          set -o pipefail
+          gradle :app:testDebugUnitTest --stacktrace --no-daemon 2>&1 | tee test-output.txt
+
+      - name: Publish test results
+        if: always()
+        run: |
+          echo "== summary =="
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          files = glob.glob("app/build/test-results/testDebugUnitTest/*.xml")
+          total = failed = skipped = 0
+          failures = []
+          for f in files:
+              root = ET.parse(f).getroot()
+              total += int(root.get("tests", 0))
+              failed += int(root.get("failures", 0)) + int(root.get("errors", 0))
+              skipped += int(root.get("skipped", 0))
+              for case in root.iter("testcase"):
+                  for bad in list(case.iter("failure")) + list(case.iter("error")):
+                      failures.append(f"{case.get('classname')}.{case.get('name')}: {(bad.get('message') or '')[:200]}")
+          print(f"tests={total} failures={failed} skipped={skipped}")
+          for line in failures[:20]:
+              print("  ✗", line)
+          PY
+
+      # Test XML never leaves the runner as an artifact we can read, so on failure the
+      # report is committed into the repo where the agent (and the user) can read it.
+      - name: Commit test report on failure
+        if: failure()
+        run: |
+          set +e
+          mkdir -p test-report
+          cp app/build/test-results/testDebugUnitTest/*.xml test-report/ 2>/dev/null
+          cp test-output.txt test-report/raw.txt 2>/dev/null
+          python3 - <<'PY' > test-report/summary.txt 2>&1
+          import glob, xml.etree.ElementTree as ET
+          for f in sorted(glob.glob("test-report/*.xml")):
+              root = ET.parse(f).getroot()
+              for case in root.iter("testcase"):
+                  bad = list(case.iter("failure")) + list(case.iter("error"))
+                  if bad:
+                      print("FAILED:", case.get("classname"), "::", case.get("name"))
+                      print((bad[0].text or bad[0].get("message") or "")[:1500])
+                      print("-" * 60)
+          total = sum(int(ET.parse(f).getroot().get("tests", 0)) for f in glob.glob("test-report/*.xml"))
+          print("total tests:", total)
+          # Zero tests almost always means compilation failed before any test ran, so
+          # the compiler's own words are the only useful thing in this situation.
+          if total == 0:
+              print("=" * 60)
+              print("compiler output:")
+              for name in ("test-output.txt", "test-report/raw.txt"):
+                  try:
+                      lines = open(name, errors="replace").read().splitlines()
+                  except OSError:
+                      continue
+                  keep = [l for l in lines if l.startswith(("e: ", "w: ", "error:", "FAILURE", "What went wrong"))]
+                  for line in (keep or lines)[-40:]:
+                      print(line)
+          PY
+          cat test-report/summary.txt
+          git config user.name "ci-diagnostics"
+          git config user.email "ci@localhost"
+          git add -f test-report
+          git commit -m "ci: unit test report [skip ci]" || true
+          git push origin "HEAD:${GITHUB_REF_NAME}" || true
+
+      - name: Build debug APK
+        run: |
+          set -o pipefail
+          gradle :app:assembleDebug --stacktrace --no-daemon 2>&1 | tee build-output.txt
+
+      - name: Capture compiler errors
+        if: failure()
+        run: |
+          { grep -E "^(e|w): |error:|FAILURE|What went wrong" -A3 build-output.txt || true; } > errors.txt
+          cat errors.txt
+          echo "--- uploading as artifact ---"
+
+      # Artifacts/logs aren't reachable from the agent sandbox, so on failure we
+      # commit the compiler diagnostics back to the branch where they can be read.
+      - name: Commit diagnostics on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "# build diagnostics"; echo
+            if [ -f test-output.txt ]; then
+              echo "## unit tests"; echo '```'
+              grep -E "^(e: |FAILED|.*tests=|\s+✗)" test-output.txt | head -40 || true
+              tail -c 4000 test-output.txt
+              echo '```'
+            fi
+            if [ -f build-output.txt ]; then
+              echo "## build"; echo '```'; tail -c 8000 build-output.txt; echo '```'
+            fi
+          } > ci-errors.md
+          git config user.name "ci-diagnostics"
+          git config user.email "ci@localhost"
+          git add -f ci-errors.md build-output.txt || true
+          git commit -m "ci: build diagnostics [skip ci]" || true
+          git push origin "HEAD:${GITHUB_REF_NAME}" || true
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: djb-ai-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Publish APK to GitHub Release
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK_PATH=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
+          echo "APK: $APK_PATH ($(du -h "$APK_PATH" | cut -f1))"
+          TAG="djb-ai-debug"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_PATH" --clobber
+          else
+            gh release create "$TAG" "$APK_PATH" \
+              --target "${GITHUB_SHA}" \
+              --title "djb ai — debug APK" \
+              --notes "Debug build from ${GITHUB_SHA} (${GITHUB_REF_NAME}). Sideload only; not a production signed release." \
+              --prerelease
+          fi

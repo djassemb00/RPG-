@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Backups live in the cache dir and are shared read-only through FileProvider. -->
+    <cache-path name="backups" path="backups/" />
+    <cache-path name="screens" path="screens/" />
+    <cache-path name="patches" path="patches/" />
+    <cache-path name="training" path="training/" />
+    <!-- App-private update APKs, shared read-only with the system installer. -->
+</paths>
