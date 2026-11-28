@@ -44,6 +44,7 @@ fun SettingsScreen(
     onOpenSoul: () -> Unit = {},
     onSaveBehaviour: (String, Autonomy, Boolean, Int, String, Boolean, Boolean, Boolean) -> Unit,
     onEnableAccessibility: () -> Unit,
+    onToggleBackground: (Boolean) -> Unit = {},
 ) {
     var name by remember(state.agentName) { mutableStateOf(state.agentName) }
     var autonomy by remember(state.autonomy) { mutableStateOf(state.autonomy) }
@@ -53,6 +54,7 @@ fun SettingsScreen(
     var vision by remember(state.visionEnabled) { mutableStateOf(state.visionEnabled) }
     var autoLearn by remember(state.autoLearn) { mutableStateOf(state.autoLearn) }
     var speak by remember(state.speakReplies) { mutableStateOf(state.speakReplies) }
+    var background by remember(state.backgroundService) { mutableStateOf(state.backgroundService) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -147,6 +149,27 @@ fun SettingsScreen(
                     MonoLabel("استخلاص درس من كل مهمة ناجحة بعد انتهائها (بلا تأخير عليك).")
                 }
                 Switch(checked = autoLearn, onCheckedChange = { autoLearn = it })
+            }
+        }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("التشغيل المستمر في الخلفية", style = MaterialTheme.typography.labelLarge)
+                    MonoLabel(ai.djb.agent.core.ForegroundPolicy.consent)
+                    Spacer(Modifier.height(4.dp))
+                    ai.djb.agent.core.ForegroundPolicy.limits.forEach {
+                        Text("• $it", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+                Switch(
+                    checked = background,
+                    onCheckedChange = {
+                        // Applied immediately, not on "save": a permanent notification that
+                        // appears only after a second tap would be confusing and unfair.
+                        background = it
+                        onToggleBackground(it)
+                    },
+                )
             }
         }
         item {

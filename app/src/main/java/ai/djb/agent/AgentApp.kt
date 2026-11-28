@@ -176,6 +176,9 @@ class AgentApp : Application() {
                     // granted, and claiming otherwise would be exactly the lie this guards.
                     microphoneGranted = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
                         android.content.pm.PackageManager.PERMISSION_GRANTED,
+                ).copy(
+                    backgroundEnabled = settings.backgroundService,
+                    backgroundRunning = settings.foregroundRunning,
                 )
             )
         }

@@ -62,6 +62,26 @@ class SettingsStore(private val store: JsonStore) {
         set(value) = put("show_routing", value)
 
     /**
+     * Run continuously in the background, with a permanent notification.
+     *
+     * Off by default: this is the only setting that costs battery, and enabling it must be
+     * a decision the owner took after reading what it costs — never a default.
+     */
+    var backgroundService: Boolean
+        get() = json().optBoolean("background_service", false)
+        set(value) = put("background_service", value)
+
+    /**
+     * Whether the foreground service currently claims to be running.
+     *
+     * Persisted only so a stale flag can be detected and cleared: the service itself is the
+     * source of truth, and `onDestroy` resets this.
+     */
+    var foregroundRunning: Boolean
+        get() = json().optBoolean("foreground_running", false)
+        set(value) = put("foreground_running", value)
+
+    /**
      * Read replies aloud.
      *
      * Off by default: a phone that starts talking in a pocket is alarming, and speech is

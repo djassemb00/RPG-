@@ -232,6 +232,10 @@ fun AgentRoot(app: AgentApp) {
                                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         )
                     },
+                    onToggleBackground = { enabled ->
+                        vm.setBackgroundEnabled(context, enabled)
+                        settingsVersion++
+                    },
                 )
                 Tab.BACKUP -> {
                     // Storage Access Framework: the user picks where the file goes,
