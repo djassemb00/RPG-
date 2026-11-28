@@ -157,7 +157,7 @@ class SelfBuildTools {
             return buildString {
                 append(ai.djb.agent.core.WorkflowResolver.explain(resolution))
                 append('\n')
-                if (resolution is ai.djb.agent.core.WorkflowResolver.Found) {
+                if (resolution is ai.djb.agent.core.WorkflowResolver.Resolution.Found) {
                     append("جاهز: يمكن استخدام self_build الآن.")
                 } else {
                     append("غير جاهز. لن أرسل تعديلًا سيفشل حتمًا.")
@@ -190,7 +190,7 @@ class SelfBuildTools {
             // Resolve first: "cannot read status" and "no workflow is registered" are
             // different problems, and only the second one has a fix the user can apply.
             val resolution = ctx.github.resolveWorkflow()
-            if (resolution !is ai.djb.agent.core.WorkflowResolver.Found) {
+            if (resolution !is ai.djb.agent.core.WorkflowResolver.Resolution.Found) {
                 return "ERROR: " + ai.djb.agent.core.WorkflowResolver.explain(resolution)
             }
 

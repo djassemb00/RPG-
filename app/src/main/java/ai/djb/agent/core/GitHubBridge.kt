@@ -121,7 +121,7 @@ class GitHubBridge(private val settings: SettingsStore) {
         // Resolve before sending. A 404 from the dispatch endpoint says only "missing";
         // asking first tells us *what exists* and *why this one is not among them*.
         val target = when (val resolution = resolveWorkflow()) {
-            is WorkflowResolver.Found -> resolution
+            is WorkflowResolver.Resolution.Found -> resolution
             else -> return Result.failure(IllegalStateException(WorkflowResolver.explain(resolution)))
         }
 
@@ -175,7 +175,7 @@ class GitHubBridge(private val settings: SettingsStore) {
      */
     fun latestRun(workflowId: Long = 0L): Run? = runCatching {
         val target = if (workflowId > 0) workflowId.toLong() else when (val r = resolveWorkflow()) {
-            is WorkflowResolver.Found -> r.id
+            is WorkflowResolver.Resolution.Found -> r.id
             else -> return null
         }
         http.newCall(
