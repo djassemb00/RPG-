@@ -106,7 +106,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          { echo "# build diagnostics"; echo; echo '```'; tail -c 12000 build-output.txt; echo '```'; } > ci-errors.md
+          {
+            echo "# build diagnostics"; echo
+            if [ -f test-output.txt ]; then
+              echo "## unit tests"; echo '```'
+              grep -E "^(e: |FAILED|.*tests=|\s+✗)" test-output.txt | head -40 || true
+              tail -c 4000 test-output.txt
+              echo '```'
+            fi
+            if [ -f build-output.txt ]; then
+              echo "## build"; echo '```'; tail -c 8000 build-output.txt; echo '```'
+            fi
+          } > ci-errors.md
           git config user.name "ci-diagnostics"
           git config user.email "ci@localhost"
           git add -f ci-errors.md build-output.txt || true

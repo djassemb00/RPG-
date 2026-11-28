@@ -21,6 +21,41 @@ class TrainingData(private val store: JsonStore) {
         /** Minimum steps for a run to be worth learning from. */
         private const val MIN_TOOLS = 2
         const val MAX_EXAMPLES = 500
+
+        /**
+         * The conversation shape, exposed so the format can be unit-tested without an audit
+         * log. A wrong shape is invisible until a provider rejects the whole dataset.
+         */
+        fun shapeOnly(agentName: String = "djb"): (Example) -> JSONObject = { ex ->
+            val system = "أنت $agentName، وكيل أندرويد عملي. تخطّط بمهارات وأدوات متاحة، " +
+                "وتذكر النتيجة الحقيقية فقط."
+            JSONObject().apply {
+                put("messages", JSONArray().apply {
+                    put(JSONObject().apply {
+                        put("role", "system")
+                        put("content", system)
+                    })
+                    put(JSONObject().apply {
+                        put("role", "user")
+                        put("content", ex.task)
+                    })
+                    put(JSONObject().apply {
+                        put("role", "assistant")
+                        put("content", renderPlan(ex))
+                    })
+                })
+            }
+        }
+
+        /** The assistant target: the exact successful sequence plus its outcome. */
+        private fun renderPlan(ex: Example): String = buildString {
+            append("الخطة التي نجحت:\n")
+            ex.tools.forEachIndexed { i, tool -> append("${i + 1}. $tool\n") }
+            if (ex.result.isNotBlank()) {
+                append("\nالنتيجة الفعلية: ")
+                append(ex.result.take(200))
+            }
+        }
     }
 
     data class Example(
@@ -79,41 +114,7 @@ class TrainingData(private val store: JsonStore) {
         return examples.joinToString("\n") { ex -> shape(ex).toString() }
     }
 
-    /**
-     * The conversation shape, exposed so the format can be unit-tested without an audit
-     * log. A wrong shape is invisible until a provider rejects the whole dataset.
-     */
-    fun shapeOnly(agentName: String = "djb"): (Example) -> JSONObject = { ex ->
-        val system = "أنت $agentName، وكيل أندرويد عملي. تخطّط بمهارات وأدوات متاحة، " +
-            "وتذكر النتيجة الحقيقية فقط."
-        JSONObject().apply {
-            put("messages", JSONArray().apply {
-                put(JSONObject().apply {
-                    put("role", "system")
-                    put("content", system)
-                })
-                put(JSONObject().apply {
-                    put("role", "user")
-                    put("content", ex.task)
-                })
-                put(JSONObject().apply {
-                    put("role", "assistant")
-                    put("content", renderPlan(ex))
-                })
-            })
-        }
-    }
-
     /** The assistant target: the exact successful sequence plus its observed outcome. */
-    private fun renderPlan(ex: Example): String = buildString {
-        append("الخطة التي نجحت:\n")
-        ex.tools.forEachIndexed { i, tool -> append("${i + 1}. $tool\n") }
-        if (ex.result.isNotBlank()) {
-            append("\nالنتيجة الفعلية: ")
-            append(ex.result.take(200))
-        }
-    }
-
     /** Human-readable stats so the user knows what they are about to train on. */
     fun stats(): JSONObject {
         val ex = examples()

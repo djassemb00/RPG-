@@ -13,10 +13,10 @@ import org.junit.Test
  */
 class TrainingDataTest {
 
+    // Reaches the companion shaper only: TrainingData itself needs a JsonStore, and a
+    // unit test should not depend on the filesystem to check a wire format.
     private fun jsonlFor(examples: List<TrainingData.Example>): List<JSONObject> =
-        TrainingData.shapeOnly().let { shaped ->
-            examples.map { ex -> shaped(ex) }
-        }
+        examples.map { ex -> TrainingData.shapeOnly("test-agent")(ex) }
 
     @Test
     fun `each line is a complete chat conversation`() {
