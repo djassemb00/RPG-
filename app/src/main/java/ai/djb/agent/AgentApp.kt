@@ -3,6 +3,7 @@ package ai.djb.agent
 import ai.djb.agent.core.AdbBridge
 import ai.djb.agent.core.BackupManager
 import ai.djb.agent.core.AgentEngine
+import ai.djb.agent.core.CapabilityFactsHolder
 import ai.djb.agent.core.EventBus
 import ai.djb.agent.core.GitHubBridge
 import ai.djb.agent.core.VoiceEngine
@@ -156,6 +157,28 @@ class AgentApp : Application() {
         registry = ToolRegistry(context)
         registry.installDefaults()
         ToolRegistryHolder.attach(registry)
+
+        // Publish the capability facts once the bridges exist. Everything here is an
+        // observable fact at this instant — never an inference about what "should" work.
+        runCatching {
+            val base = health.capabilities()
+            CapabilityFactsHolder.publish(
+                health.withDeviceFacts(
+                    base,
+                    adbPaired = adb.isConnected(),
+                    workflowRegistered = github.workflows()?.let { entries ->
+                        ai.djb.agent.core.WorkflowResolver.resolve(
+                            entries, settings.githubWorkflow
+                        ) is ai.djb.agent.core.WorkflowResolver.Resolution.Found
+                    } ?: false,
+                    hasRecognizer = voice.hasRecognizer(),
+                    // The permission is checked lazily in the UI: at startup it may not be
+                    // granted, and claiming otherwise would be exactly the lie this guards.
+                    microphoneGranted = checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
+                        android.content.pm.PackageManager.PERMISSION_GRANTED,
+                )
+            )
+        }
 
         // The safety valve fires on its own. A newly promoted version that fails the
         // startup check twice is reverted without the user having to notice anything.

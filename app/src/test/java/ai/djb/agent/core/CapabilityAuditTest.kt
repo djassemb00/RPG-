@@ -1,0 +1,227 @@
+package ai.djb.agent.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Guards the agent's honesty about itself.
+ *
+ * This is the user's rule written as arithmetic: **never claim a capability is live when
+ * only a path to it exists.** Before this file, nothing checked that claim — the agent
+ * could say "I can control your phone" with Accessibility off and nothing contradicted it
+ * until the task failed.
+ *
+ * Two failure directions matter equally, and both are tested:
+ *  - **Overclaiming** promises something that will fail, and burns the user's trust.
+ *  - **Underclaiming** says "I can't" when a second route exists (ADB), which is its own
+ *    kind of lie and hides real capability.
+ */
+class CapabilityAuditTest {
+
+    private fun facts(
+        providerConfigured: Boolean = true,
+        providerEnabled: Boolean = true,
+        providerFailing: Boolean = false,
+        accessibilityOn: Boolean = true,
+        shellAvailable: Boolean = true,
+        adbPaired: Boolean = false,
+        githubConfigured: Boolean = true,
+        workflowRegistered: Boolean = true,
+        hasRecognizer: Boolean = true,
+        microphoneGranted: Boolean = true,
+        speakEnabled: Boolean = true,
+    ) = CapabilityAudit.Facts(
+        providerConfigured, providerEnabled, providerFailing, accessibilityOn,
+        shellAvailable, adbPaired, githubConfigured, workflowRegistered,
+        hasRecognizer, microphoneGranted, speakEnabled,
+    )
+
+    private fun statusOf(f: CapabilityAudit.Facts, name: CapabilityAudit.Name) =
+        CapabilityAudit.audit(f).first { it.name == name }.status
+
+    @Test
+    fun `the audit covers every capability that exists`() {
+        val names = CapabilityAudit.audit(facts()).map { it.name }
+        assertEquals(CapabilityAudit.Name.values().toList(), names)
+    }
+
+    @Test
+    fun `a fully configured device reports everything live`() {
+        val list = CapabilityAudit.audit(facts())
+        val blocked = list.filter { it.status == CapabilityAudit.Status.BLOCKED }
+        assertTrue("nothing should be blocked, got $blocked", blocked.isEmpty())
+    }
+
+    // --- brain ------------------------------------------------------------------
+
+    @Test
+    fun `no key means the brain is blocked, not merely slow`() {
+        val f = facts(providerConfigured = false)
+        assertEquals(CapabilityAudit.Status.BLOCKED, statusOf(f, CapabilityAudit.Name.BRAIN))
+        val message = CapabilityAudit.audit(f).first { it.name == CapabilityAudit.Name.BRAIN }.missing
+        assertTrue("must say what to do", message.contains("مفتاح"))
+    }
+
+    @Test
+    fun `all providers disabled is blocked even though a key exists`() {
+        // A configured-looking agent that can never answer is the worst kind of broken.
+        val f = facts(providerEnabled = false)
+        assertEquals(CapabilityAudit.Status.BLOCKED, statusOf(f, CapabilityAudit.Name.BRAIN))
+    }
+
+    @Test
+    fun `a failing provider downgrades to partial rather than blocked`() {
+        // The key is there; the evidence only supports "it failed last time".
+        val f = facts(providerFailing = true)
+        assertEquals(CapabilityAudit.Status.PARTIAL, statusOf(f, CapabilityAudit.Name.BRAIN))
+    }
+
+    @Test
+    fun `a provider failure is attributed to the provider, not the agent`() {
+        val cap = CapabilityAudit.audit(facts(providerFailing = true))
+            .first { it.name == CapabilityAudit.Name.BRAIN }
+        assertTrue("blaming the agent misdirects the fix", cap.missing.contains("لا الوكيل"))
+    }
+
+    // --- screen -----------------------------------------------------------------
+
+    @Test
+    fun `accessibility on means the screen is live`() {
+        assertEquals(CapabilityAudit.Status.LIVE, statusOf(facts(), CapabilityAudit.Name.SCREEN))
+    }
+
+    @Test
+    fun `adb alone is partial, never blocked`() {
+        // Claiming "blocked" while a paired device can act would hide real capability.
+        val f = facts(accessibilityOn = false, adbPaired = true)
+        assertEquals(CapabilityAudit.Status.PARTIAL, statusOf(f, CapabilityAudit.Name.SCREEN))
+    }
+
+    @Test
+    fun `no accessibility and no adb is blocked with both routes named`() {
+        val f = facts(accessibilityOn = false, adbPaired = false)
+        assertEquals(CapabilityAudit.Status.BLOCKED, statusOf(f, CapabilityAudit.Name.SCREEN))
+        val cap = CapabilityAudit.audit(f).first { it.name == CapabilityAudit.Name.SCREEN }
+        assertTrue(cap.missing.contains("Accessibility"))
+        assertTrue("the second route must be offered too", cap.missing.contains("ADB"))
+    }
+
+    // --- shell ------------------------------------------------------------------
+
+    @Test
+    fun `shell is never reported live, only partial`() {
+        // A tool exists inside the app sandbox; it is not root and must never read so.
+        val f = facts(shellAvailable = true)
+        assertEquals(CapabilityAudit.Status.PARTIAL, statusOf(f, CapabilityAudit.Name.SHELL))
+        val cap = CapabilityAudit.audit(f).first { it.name == CapabilityAudit.Name.SHELL }
+        assertTrue("the limit must be stated", cap.missing.contains("root"))
+    }
+
+    @Test
+    fun `no shell binary is blocked`() {
+        assertEquals(
+            CapabilityAudit.Status.BLOCKED,
+            statusOf(facts(shellAvailable = false), CapabilityAudit.Name.SHELL),
+        )
+    }
+
+    // --- self-build: the rule this whole file exists for ------------------------
+
+    @Test
+    fun `self-build without a registered workflow is blocked, and says why`() {
+        val f = facts(workflowRegistered = false)
+        assertEquals(CapabilityAudit.Status.BLOCKED, statusOf(f, CapabilityAudit.Name.SELF_BUILD))
+        val cap = CapabilityAudit.audit(f).first { it.name == CapabilityAudit.Name.SELF_BUILD }
+        assertTrue("the repository fact must be stated", cap.missing.contains("الفرع الافتراضي"))
+    }
+
+    @Test
+    fun `self-build is only ever partial, never live`() {
+        // Even with everything wired, the capability is not in this installed APK.
+        val f = facts(githubConfigured = true, workflowRegistered = true)
+        assertEquals(CapabilityAudit.Status.PARTIAL, statusOf(f, CapabilityAudit.Name.SELF_BUILD))
+        val cap = CapabilityAudit.audit(f).first { it.name == CapabilityAudit.Name.SELF_BUILD }
+        assertTrue("it must state that a new build must be installed", cap.missing.contains("تثبيت"))
+    }
+
+    @Test
+    fun `the honesty note appears exactly when a build is possible`() {
+        assertNull(
+            "nothing to warn about when no build can happen",
+            CapabilityAudit.honestyNote(facts(githubConfigured = false)),
+        )
+        val note = CapabilityAudit.honestyNote(facts())
+        assertTrue(note != null && note.contains("بعد تثبيت"))
+    }
+
+    // --- voice ------------------------------------------------------------------
+
+    @Test
+    fun `voice with a denied microphone is blocked and names it as the user's choice`() {
+        val f = facts(microphoneGranted = false)
+        assertEquals(CapabilityAudit.Status.BLOCKED, statusOf(f, CapabilityAudit.Name.VOICE))
+        val cap = CapabilityAudit.audit(f).first { it.name == CapabilityAudit.Name.VOICE }
+        assertTrue("the agent must not act as if it could grant this", cap.missing.contains("قرارك"))
+    }
+
+    @Test
+    fun `no recogniser on the device is blocked and points at typing`() {
+        val cap = CapabilityAudit.audit(facts(hasRecognizer = false))
+            .first { it.name == CapabilityAudit.Name.VOICE }
+        assertEquals(CapabilityAudit.Status.BLOCKED, cap.status)
+        assertTrue(cap.missing.contains("الكتابة"))
+    }
+
+    @Test
+    fun `listening without speaking is live, and says which half works`() {
+        val cap = CapabilityAudit.audit(facts(speakEnabled = false))
+            .first { it.name == CapabilityAudit.Name.VOICE }
+        assertEquals(CapabilityAudit.Status.LIVE, cap.status)
+        assertTrue(cap.works.contains("مطفأة"))
+    }
+
+    // --- the report -------------------------------------------------------------
+
+    @Test
+    fun `the report counts what is ready and names what is blocked`() {
+        val f = facts(providerConfigured = false, accessibilityOn = false, adbPaired = false)
+        val report = CapabilityAudit.report(f)
+        assertTrue(report.contains("جاهز الآن"))
+        assertTrue(report.contains("محجوب"))
+        assertTrue(report.contains(CapabilityAudit.Name.BRAIN.label))
+    }
+
+    @Test
+    fun `a healthy report says nothing is blocked`() {
+        assertTrue(CapabilityAudit.report(facts()).contains("لا شيء محجوب"))
+    }
+
+    @Test
+    fun `every blocked capability names a next step, never just a refusal`() {
+        // A bare "no" teaches the user nothing and invites the same question again.
+        val everythingOff = facts(
+            providerConfigured = false, accessibilityOn = false, shellAvailable = false,
+            githubConfigured = false, hasRecognizer = false,
+        )
+        val blocked = CapabilityAudit.audit(everythingOff)
+            .filter { it.status == CapabilityAudit.Status.BLOCKED }
+        assertTrue("this scenario should block several capabilities", blocked.size >= 4)
+        blocked.forEach {
+            assertTrue("'${it.name.label}' must explain the missing step", it.missing.isNotBlank())
+        }
+    }
+
+    @Test
+    fun `a blocked capability never claims anything works`() {
+        val everythingOff = facts(
+            providerConfigured = false, accessibilityOn = false, adbPaired = false,
+            shellAvailable = false, githubConfigured = false, hasRecognizer = false,
+        )
+        CapabilityAudit.audit(everythingOff)
+            .filter { it.status == CapabilityAudit.Status.BLOCKED }
+            .forEach { assertFalse("${it.name} claims '$it.works' while blocked", it.works.isNotBlank()) }
+    }
+}

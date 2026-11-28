@@ -38,6 +38,63 @@ class HealthCheck(
      * Runs the checks and records the outcome in the audit log. Called once at startup
      * and whenever the user asks for a check from the UI.
      */
+    /**
+     * Gathers the facts the capability audit needs.
+     *
+     * Every value here is something we can observe, never something we assume: the
+     * honesty of the audit is exactly the honesty of this method.
+     */
+    fun capabilities(): CapabilityAudit.Facts {
+        val registry = ToolRegistryHolder.tools()
+        val slots = providers.load()
+        return CapabilityAudit.Facts(
+            providerConfigured = settings.isConfigured,
+            providerEnabled = slots.any { it.enabled },
+            // A provider that failed on the last run is not "broken forever": this only
+            // downgrades the capability to partial, which is what the evidence supports.
+            providerFailing = store.readLog(60).any { it.contains("\"kind\":\"llm_error\"") },
+            accessibilityOn = ai.djb.agent.services.AgentAccessibilityService.instance() != null,
+            // Shell support is probed lazily elsewhere; the registry's presence of the
+            // tool is the observable fact this check can rely on without spawning work.
+            shellAvailable = registry?.has("run_shell") == true && shellProviderAvailable(),
+            // ADB pairing lives in the bridge, which needs a Context this class does not
+            // hold; the app fills it in through [withDeviceFacts] before reporting.
+            adbPaired = false,
+            githubConfigured = settings.githubToken.isNotBlank() && settings.githubRepo.contains('/'),
+            workflowRegistered = false,
+            // Voice availability is an Android fact too; likewise filled in by the app.
+            hasRecognizer = false,
+            microphoneGranted = false,
+            speakEnabled = settings.speakReplies,
+        )
+    }
+
+    /**
+     * Overlays the facts only the Application can observe.
+     *
+     * Kept separate so the pure judgement in [CapabilityAudit] stays testable and this
+     * class never has to pretend a device fact it cannot see.
+     */
+    fun withDeviceFacts(
+        facts: CapabilityAudit.Facts,
+        adbPaired: Boolean = facts.adbPaired,
+        workflowRegistered: Boolean = facts.workflowRegistered,
+        hasRecognizer: Boolean = facts.hasRecognizer,
+        microphoneGranted: Boolean = facts.microphoneGranted,
+    ): CapabilityAudit.Facts = facts.copy(
+        adbPaired = adbPaired,
+        workflowRegistered = workflowRegistered,
+        hasRecognizer = hasRecognizer,
+        microphoneGranted = microphoneGranted,
+    )
+
+    /** Probes the shell without constructing a bridge that needs a Context. */
+    private fun shellProviderAvailable(): Boolean = runCatching {
+        ProcessBuilder("sh", "-c", "echo ok").start()
+            .apply { waitFor(2, java.util.concurrent.TimeUnit.SECONDS) }
+            .inputStream.bufferedReader().readText().trim() == "ok"
+    }.getOrDefault(false)
+
     fun run(): Report {
         val faults = ArrayList<String>()
         val notes = ArrayList<String>()
@@ -82,6 +139,17 @@ class HealthCheck(
         if (slots.isNotEmpty() && slots.none { it.enabled }) {
             faults.add("كل المزوّدين معطّلون — لن يعمل أي طلب")
         }
+
+        // 5. Capabilities: report what is live and what one step stands in the way.
+        //    Deliberately *notes*, not faults: an unmounted mic or an unregistered repo
+        //    is the normal state of a fresh install, and treating it as a fault would
+        //    cry wolf until the user learned to ignore the health line entirely.
+        val facts = capabilities()
+        val blocked = CapabilityAudit.audit(facts).filter { it.status == CapabilityAudit.Status.BLOCKED }
+        if (blocked.isNotEmpty()) {
+            notes.add("محجوب: " + blocked.joinToString("، ") { it.name.label })
+        }
+        CapabilityAudit.honestyNote(facts)?.let { notes.add(it) }
 
         val report = Report(faults.isEmpty(), faults, notes)
         store.appendLog(
