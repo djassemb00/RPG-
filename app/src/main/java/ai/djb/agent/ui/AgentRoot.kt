@@ -43,7 +43,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import ai.djb.agent.AgentApp
 import ai.djb.agent.core.Risk
 
-private enum class Tab { CHAT, SKILLS, TASKS, PROVIDERS, ADB, SETTINGS, LOGS, BACKUP, SELFCODE, UPGRADE, GROWTH, LEARNING, CLOUD }
+private enum class Tab { CHAT, SKILLS, TASKS, PROVIDERS, ADB, SETTINGS, LOGS, BACKUP, SELFCODE, UPGRADE, GROWTH, LEARNING, CLOUD, SOUL }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -186,6 +186,7 @@ fun AgentRoot(app: AgentApp) {
                     onOpenGrowth = { vm.refreshGrowth(); tab = Tab.GROWTH },
                     onOpenLearning = { vm.refreshLearning(); tab = Tab.LEARNING },
                     onOpenCloud = { tab = Tab.CLOUD },
+                    onOpenSoul = { vm.refreshSoul(); tab = Tab.SOUL },
                     onSaveBehaviour = { name, autonomy, selfImprove, steps, extra, vision, autoLearn ->
                         vm.saveBehaviour(name, autonomy, selfImprove, steps, extra, vision, autoLearn)
                         settingsVersion++
@@ -258,6 +259,17 @@ fun AgentRoot(app: AgentApp) {
                     onProbe = { vm.probeCloud() },
                     onPush = { vm.pushToCloud() },
                     onSaveGitHub = { token, repo, branch -> vm.saveGitHub(token, repo, branch) },
+                )
+                Tab.SOUL -> SoulScreen(
+                    onBack = { tab = Tab.SETTINGS },
+                    state = state.soul,
+                    onBirth = { name, origin, values, voice ->
+                        vm.birthSoul(name, origin, values, voice)
+                    },
+                    onDiary = { text -> vm.addDiaryEntry(text) },
+                    onReflect = { vm.reflectNow() },
+                    onKeepPromise = { id -> vm.keepPromise(id) },
+                    onToggleReflect = { enabled -> vm.setSoulReflect(enabled) },
                 )
                 Tab.LOGS -> LogsScreen(vm)
             }

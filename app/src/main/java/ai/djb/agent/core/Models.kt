@@ -226,6 +226,7 @@ class ToolContext(
     val cloud: CloudBridge,
     val github: GitHubBridge,
     val installer: SelfInstaller,
+    val soul: Soul,
 )
 
 interface AgentTool {

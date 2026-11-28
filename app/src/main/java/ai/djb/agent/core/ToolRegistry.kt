@@ -15,6 +15,7 @@ import ai.djb.agent.tools.SkillAuthoringTools
 import ai.djb.agent.tools.CloudTools
 import ai.djb.agent.tools.GrowthTools
 import ai.djb.agent.tools.LearningTools
+import ai.djb.agent.tools.SoulTools
 import ai.djb.agent.tools.SystemTools
 import ai.djb.agent.tools.UpdateTools
 import ai.djb.agent.tools.UpgradeTools
@@ -142,6 +143,14 @@ class ToolRegistry(private val ctx: ToolContext) {
         register(LearningTools.ListLessons())
         register(LearningTools.TrainingStats())
         register(LearningTools.ExportTraining())
+
+        // --- continuity: who it is, what it remembers, what it promised ---
+        register(SoulTools.WhoAmI())
+        register(SoulTools.DiaryWrite())
+        register(SoulTools.DiaryRead())
+        register(SoulTools.LearnAbout())
+        register(SoulTools.Promise_())
+        register(SoulTools.KeepPromise())
 
         // --- growth: judge itself from its own record ---
         register(GrowthTools.Assess())

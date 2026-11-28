@@ -39,7 +39,16 @@ class BackupManager(
         private const val MIME = "application/json"
 
         /** Files that hold learned state rather than secrets. */
-        private val STATE_FILES = listOf("skills.json", "memory.json", "rules.json", "tasks.json")
+        /**
+         * Everything personal travels together. The soul files are here on purpose: a
+         * backup that restores skills but forgets an identity would come back as a
+         * stranger with the same habits.
+         */
+        private val STATE_FILES = listOf(
+            "skills.json", "memory.json", "rules.json", "tasks.json",
+            "soul_identity.json", "soul_diary.json", "soul_bond.json",
+            "soul_promises.json", "soul_mood.json", "lessons.json",
+        )
     }
 
     data class Result(val ok: Boolean, val message: String)

@@ -84,6 +84,7 @@ data class UiState(
     val visionEnabled: Boolean = true,
     val autoLearn: Boolean = true,
     val cloudConfigured: Boolean = false,
+    val soulBorn: Boolean = false,
     val backupBusy: Boolean = false,
     val backupMessage: String? = null,
     val backupCounts: BackupCounts = BackupCounts(),
@@ -97,6 +98,7 @@ data class UiState(
     val learning: LearningViewState = LearningViewState(),
     val cloud: CloudViewState = CloudViewState(),
     val update: UpdateViewState = UpdateViewState(),
+    val soul: SoulViewState = SoulViewState(),
 )
 
 class AgentViewModel(private val app: AgentApp) : ViewModel() {
@@ -163,6 +165,7 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
                 githubBranch = s.githubBranch,
             ),
             cloudConfigured = s.cloudUrl.isNotBlank() && s.cloudToken.isNotBlank(),
+            soulBorn = app.soul.identity() != null,
             providerChain = app.client.describeChain(),
             configured = app.client.hasUsableProvider(),
         )
@@ -520,6 +523,74 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
             _state.value = _state.value.copy(adbBusy = false, adbResult = text.trim())
             system(text.trim())
         }
+    }
+
+    fun refreshSoul() {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val identity = app.soul.identity()
+            if (identity == null) {
+                _state.value = _state.value.copy(soul = SoulViewState(born = false))
+                return@launch
+            }
+            _state.value = _state.value.copy(
+                soul = SoulViewState(
+                    born = true,
+                    name = identity.name,
+                    origin = identity.origin,
+                    values = identity.values.joinToString(" · "),
+                    voice = identity.voice,
+                    ageDays = (System.currentTimeMillis() - identity.bornAt) / 86_400_000L,
+                    autoReflect = app.settings.soulReflect,
+                    diary = app.soul.diary().map { SoulDiaryView(it.at, it.kind, it.text) },
+                    openPromises = app.soul.openPromises().map { SoulPromiseView(it.id, it.text) },
+                    message = _state.value.soul.message,
+                )
+            )
+        }
+    }
+
+    fun birthSoul(name: String, origin: String, values: String, voice: String) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            app.soul.birth(
+                name = name,
+                origin = origin,
+                values = values.split("·", ",").map { it.trim() }.filter { it.isNotBlank() },
+                voice = voice,
+            )
+            refreshSoul()
+            _state.value = _state.value.copy(
+                soul = _state.value.soul.copy(message = "وُلد «${app.soul.identity()?.name}».")
+            )
+        }
+    }
+
+    fun addDiaryEntry(text: String) {
+        app.soul.addDiary("note", text)
+        refreshSoul()
+    }
+
+    fun reflectNow() {
+        _state.value = _state.value.copy(soul = _state.value.soul.copy(busy = true))
+        viewModelScope.launch {
+            val entry = app.lessons.reflect(app.soul)
+            _state.value = _state.value.copy(
+                soul = _state.value.soul.copy(
+                    busy = false,
+                    message = entry?.text ?: "لم أستطع التأمل الآن (موديل أو سجل غير كافٍ).",
+                )
+            )
+            refreshSoul()
+        }
+    }
+
+    fun keepPromise(id: String) {
+        app.soul.keepPromise(id)
+        refreshSoul()
+    }
+
+    fun setSoulReflect(enabled: Boolean) {
+        app.settings.soulReflect = enabled
+        refreshSoul()
     }
 
     fun refreshUpdate() {

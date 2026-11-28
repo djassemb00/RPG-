@@ -19,6 +19,7 @@ import ai.djb.agent.core.SelfCode
 import ai.djb.agent.core.SelfInstaller
 import ai.djb.agent.core.SelfUpgrade
 import ai.djb.agent.core.SettingsStore
+import ai.djb.agent.core.Soul
 import ai.djb.agent.core.ToolContext
 import ai.djb.agent.core.CloudBridge
 import ai.djb.agent.core.ToolRegistry
@@ -106,6 +107,10 @@ class AgentApp : Application() {
     lateinit var installer: SelfInstaller
         private set
 
+    /** Continuity: identity, values, voice, diary, bond, promises. */
+    lateinit var soul: Soul
+        private set
+
     override fun onCreate() {
         super.onCreate()
         store = JsonStore(File(filesDir, "agent").apply { mkdirs() })
@@ -125,16 +130,17 @@ class AgentApp : Application() {
         // Constructed before ToolContext because tools reach it: leaving it unset would
         // mean an uninitialised lateinit crash on the first launch after install.
         growth = GrowthEngine(store, settings, sandbox, client)
-        lessons = LessonLearner(store, client)
+        lessons = LessonLearner(store, client, settings)
         training = TrainingData(store)
         web = WebBridge()
         cloud = CloudBridge(settings)
         github = GitHubBridge(settings)
         installer = SelfInstaller(this, store, settings)
+        soul = Soul(store)
 
         val context = ToolContext(
             this, store, settings, permissions, bus, shell, adb, backup,
-            selfCode, sandbox, upgrade, growth, lessons, training, web, cloud, github, installer,
+            selfCode, sandbox, upgrade, growth, lessons, training, web, cloud, github, installer, soul,
         )
         registry = ToolRegistry(context)
         registry.installDefaults()
@@ -165,6 +171,7 @@ class AgentApp : Application() {
             client = client,
             permissions = permissions,
             lessons = lessons,
+            soul = soul,
         )
 
         // Re-arm anything scheduled; cheap and idempotent.

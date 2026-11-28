@@ -135,6 +135,11 @@ class SelfUpgrade(
         put("skills", JSONArray().apply { store.readSkills().forEach { put(it.toJson()) } })
         put("rules", JSONArray().apply { store.readRules().forEach { put(it) } })
         put("memory", JSONObject().apply { store.readMemory().forEach { (k, v) -> put(k, v) } })
+        put("soul", JSONObject().apply {
+            put("identity", store.readObject("soul_identity.json"))
+            put("bond", store.readObject("soul_bond.json"))
+            put("promises", store.readArray("soul_promises.json"))
+        })
         put("settings", JSONObject().apply {
             put("agent_name", settings.agentName)
             put("model", settings.model)
@@ -166,6 +171,16 @@ class SelfUpgrade(
         }
         bundle.optJSONArray("rules")?.let { arr ->
             store.writeRules((0 until arr.length()).mapNotNull { arr.optString(it).takeIf { r -> r.isNotBlank() } })
+        }
+        // A rollback must not erase who it is: the identity is restored before settings.
+        bundle.optJSONObject("soul")?.let { soul ->
+            soul.optJSONObject("identity")?.takeIf { it.length() > 0 }?.let {
+                store.writeObject("soul_identity.json", it)
+            }
+            soul.optJSONObject("bond")?.takeIf { it.length() > 0 }?.let {
+                store.writeObject("soul_bond.json", it)
+            }
+            soul.optJSONArray("promises")?.let { store.writeArray("soul_promises.json", it) }
         }
         bundle.optJSONObject("settings")?.let { s ->
             if (s.has("agent_name")) settings.agentName = s.optString("agent_name")

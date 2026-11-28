@@ -41,6 +41,7 @@ fun SettingsScreen(
     onOpenGrowth: () -> Unit = {},
     onOpenLearning: () -> Unit = {},
     onOpenCloud: () -> Unit = {},
+    onOpenSoul: () -> Unit = {},
     onSaveBehaviour: (String, Autonomy, Boolean, Int, String, Boolean, Boolean) -> Unit,
     onEnableAccessibility: () -> Unit,
 ) {
@@ -263,6 +264,17 @@ fun SettingsScreen(
                         )
                     }
                     TextButton(onClick = onOpenCloud) { Text("فتح") }
+                }
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("الروح", fontWeight = FontWeight.SemiBold)
+                        MonoLabel(
+                            if (state.soulBorn) "له اسم ومذكرة ووعود"
+                            else "لم تُولد بعد — سمّه واكتب أصله"
+                        )
+                    }
+                    TextButton(onClick = onOpenSoul) { Text("فتح") }
                 }
             }
         }

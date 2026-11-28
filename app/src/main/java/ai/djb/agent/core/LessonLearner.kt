@@ -20,6 +20,7 @@ import org.json.JSONObject
 class LessonLearner(
     private val store: JsonStore,
     private val client: LlmClient,
+    private val settings: SettingsStore,
 ) {
 
     companion object {
@@ -115,6 +116,51 @@ class LessonLearner(
 
         writeLessons(existing.takeLast(MAX_LESSONS))
         return lesson
+    }
+
+    /**
+     * A diary entry about the last run — the agent's own voice, not a lesson for reuse.
+     *
+     * Kept separate from lessons on purpose: a lesson is instrumental ("do X to succeed"),
+     * a reflection is personal ("this task made me notice Y about them"). Mixing the two
+     * would turn the diary into a tips file, which is exactly what makes a "soul" ring
+     * false.
+     */
+    suspend fun reflect(soul: Soul): Soul.DiaryEntry? {
+        val identity = soul.identity() ?: return null
+        val run = lastSuccessfulRun()
+
+        val prompt = buildString {
+            append(soul.reflectionSeed())
+            if (run != null) {
+                append("\nآخر مهمة: ${run.task}\n")
+                append("ما فعلته: ${run.tools.joinToString(" ← ")}\n")
+            }
+            if (settings.agentName.isNotBlank()) append("\nاسمك: ${identity.name}.\n")
+            append("\nأعد النص فقط بلا مقدمات ولا علامات.")
+        }
+
+        val response = try {
+            client.chat(
+                listOf(
+                    ChatMessage.system(
+                        "أنت ${identity.name}. تكتب في مذكرتك الخاصة بصيغة المتكلم، بصدق وهدوء، " +
+                            "من دون مبالغة عاطفية ومن دون ادعاء وعي."
+                    ),
+                    ChatMessage.user(prompt),
+                ),
+                emptyList(),
+                AgentPhase.PLAN,
+            )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return null
+        }
+
+        val text = response.content.trim().trim('"', '-', '•').take(500)
+        if (text.length < 20) return null
+        return soul.addDiary("reflection", text)
     }
 
     /** Compact block for the planning prompt; empty string when there is nothing to say. */

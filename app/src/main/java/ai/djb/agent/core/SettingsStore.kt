@@ -104,6 +104,11 @@ class SettingsStore(private val store: JsonStore) {
         get() = json().optString("github_workflow", "self-build.yml")
         set(value) = put("github_workflow", value.trim().ifBlank { "self-build.yml" })
 
+    /** Write a diary entry in its own voice after a successful run. */
+    var soulReflect: Boolean
+        get() = json().optBoolean("soul_reflect", true)
+        set(value) = put("soul_reflect", value)
+
     var extraInstruction: String
         get() = json().optString("extra_instruction")
         set(value) = put("extra_instruction", value)

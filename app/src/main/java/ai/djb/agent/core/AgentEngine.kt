@@ -29,6 +29,7 @@ class AgentEngine(
     private val permissions: PermissionBroker,
     /** Lessons distilled from earlier successful runs, injected into the plan prompt. */
     private val lessons: LessonLearner,
+    private val soul: Soul,
 ) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -113,7 +114,10 @@ class AgentEngine(
         val accessibilityOn = AgentAccessibilityService.instance() != null
         val skills = store.readSkills()
 
-        val systemPrompt = PromptBuilder.build(
+        // Identity first: who it is should colour everything that follows, not sit in
+        // an appendix at the bottom of the prompt.
+        val soulBlock = soul.promptBlock()
+        val systemPrompt = (if (soulBlock.isNotBlank()) soulBlock + "\n" else "") + PromptBuilder.build(
             settings = settings,
             store = store,
             toolNames = registry.specs().map { it.name },
@@ -257,6 +261,14 @@ class AgentEngine(
                 if (lesson != null) {
                     bus.emit(AgentEvent.Log("تعلّمت درسًا: ${lesson.text}"))
                     store.appendLog(logLine("lesson", lesson.text.take(300)))
+                }
+                // After learning comes reflecting: a diary entry in its own voice. Runs
+                // only when a soul exists, so an un-named install never pretends to one.
+                if (soul.identity() != null && settings.soulReflect) {
+                    lessons.reflect(soul)?.let { entry ->
+                        bus.emit(AgentEvent.Log("كتبت في مذكرتي: ${entry.text.take(160)}"))
+                        store.appendLog(logLine("diary", entry.text.take(300)))
+                    }
                 }
             }.onFailure { e ->
                 if (e is kotlinx.coroutines.CancellationException) throw e
