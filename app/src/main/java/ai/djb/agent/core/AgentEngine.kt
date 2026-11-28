@@ -32,6 +32,12 @@ class AgentEngine(
     private val soul: Soul,
 ) {
 
+    /**
+     * Run records. Created lazily from the same store so the constructor signature — and
+     * every call site — stays untouched.
+     */
+    private val metrics by lazy { MetricsStore(store) }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val runLock = Mutex()
     private val running = AtomicBoolean(false)
@@ -141,6 +147,15 @@ class AgentEngine(
         var step = 0
         val maxSteps = settings.maxSteps
 
+        // --- run telemetry -------------------------------------------------------
+        // Counted here rather than inferred later from the log: a metric reconstructed
+        // from strings breaks the moment a message changes. The counters are cheap and
+        // the record is written once, when the run ends for any reason.
+        val startedAt = System.currentTimeMillis()
+        var toolCalls = 0
+        var toolErrors = 0
+        var denials = 0
+
         // Tools actually used, newest first. Feeds the selector's stickiness rule so a
         // burst of UI actions keeps its own tools around without re-deriving them.
         val recentTools = ArrayList<String>()
@@ -192,6 +207,10 @@ class AgentEngine(
             } catch (e: Exception) {
                 bus.emit(AgentEvent.Log("فشل الاتصال بالموديل: ${e.message}", LogLevel.ERROR))
                 store.appendLog(logLine("llm_error", e.message.orEmpty()))
+                recordRun(
+                    startedAt, RunMetrics.Outcome.PROVIDER_ERROR, step,
+                    toolCalls, toolErrors, denials, messages,
+                )
                 return
             }
 
@@ -206,6 +225,10 @@ class AgentEngine(
                 bus.emit(AgentEvent.Answer(response.content))
                 messages += ChatMessage.assistant(response.content)
                 persistTurn(task, response.content, messages)
+                recordRun(
+                    startedAt, RunMetrics.Outcome.ANSWERED, step,
+                    toolCalls, toolErrors, denials, messages,
+                )
                 // The run finished with an answer rather than an error: this is exactly
                 // the evidence the learning loop needs, so it books a lesson in the
                 // background without making the user wait for it.
@@ -220,9 +243,12 @@ class AgentEngine(
                 bus.emit(AgentEvent.ToolStarted(call.name, call.arguments.toString()))
                 store.appendLog(logLine("tool_start", "${call.name} ${call.arguments}"))
 
+                toolCalls++
                 val result = registry.invoke(call.name, call.arguments, settings.autonomy) { name, risk ->
                     permissions.approve(name, call.arguments.toString(), risk, settings.autonomy)
                 }
+                if (result.startsWith("DENIED")) denials++
+                if (result.startsWith("ERROR")) toolErrors++
 
                 bus.emit(AgentEvent.ToolFinished(call.name, result))
                 store.appendLog(logLine("tool_end", "${call.name} -> ${result.take(300)}"))
@@ -256,6 +282,59 @@ class AgentEngine(
         val note = "وصلت للحد الأقصى من الخطوات ($maxSteps). المهمة قد تكون غير مكتملة."
         bus.emit(AgentEvent.Log(note, LogLevel.WARN))
         bus.emit(AgentEvent.Answer(note))
+        // Hitting the ceiling is the agent's own failure, not the user's or the network's,
+        // so it gets its own outcome instead of being lumped in with "failed".
+        recordRun(
+            startedAt, RunMetrics.Outcome.STEP_CEILING, step,
+            toolCalls, toolErrors, denials, messages,
+        )
+    }
+
+    /**
+     * Writes one run record, and says in the log what it wrote.
+     *
+     * Token counts are **estimates** from the payloads actually sent, not the provider's
+     * `usage` field: parsing that is provider-specific and fails silently, and a
+     * confidently wrong number would poison the promotion arithmetic. The log line says
+     * "تقديري" so nobody later mistakes it for billing.
+     */
+    private fun recordRun(
+        startedAt: Long,
+        outcome: RunMetrics.Outcome,
+        steps: Int,
+        toolCalls: Int,
+        toolErrors: Int,
+        denials: Int,
+        messages: List<ChatMessage>,
+    ) {
+        runCatching {
+            // Input estimate: everything the model was shown. Output: what it produced.
+            val inputTokens = messages.filter { it.role != Role.ASSISTANT }
+                .sumOf { ContextBudget.estimateTokens(it.content) }
+            val outputTokens = messages.filter { it.role == Role.ASSISTANT }
+                .sumOf { ContextBudget.estimateTokens(it.content) }
+            val record = RunMetrics.RunRecord(
+                at = System.currentTimeMillis(),
+                outcome = outcome,
+                steps = steps,
+                toolCalls = toolCalls,
+                toolErrors = toolErrors,
+                denials = denials,
+                tokensIn = inputTokens,
+                tokensOut = outputTokens,
+                durationMs = System.currentTimeMillis() - startedAt,
+            )
+            metrics.append(record)
+            val records = metrics.records()
+            store.appendLog(
+                logLine("metrics", "${outcome.name} steps=$steps tools=$toolCalls " +
+                    "errors=$toolErrors tokens≈${inputTokens + outputTokens}")
+            )
+            bus.emit(AgentEvent.Log(RunMetrics.headline(records)))
+        }.onFailure {
+            // Telemetry must never be the reason a task fails.
+            store.appendLog(logLine("metrics_error", it.message.orEmpty()))
+        }
     }
 
     private fun shellCapability(): String = runCatching {

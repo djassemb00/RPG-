@@ -49,6 +49,54 @@ class LearningTools {
         }
     }
 
+    /**
+     * The agent's own scoreboard.
+     *
+     * Exposed as a tool rather than only a screen because the growth rules need it: a
+     * promotion requires "20 runs, ≥80%", and until now nothing produced that number.
+     * The agent can now check its own evidence before asking for more autonomy — and
+     * read where it loses.
+     */
+    class RunReport : AgentTool {
+        override val spec = ToolSpec(
+            name = "run_report",
+            description = """
+                اقرأ سجلّ أدائك: نسبة نجاح المهام، متوسط الخطوات، نسبة فشل الأدوات،
+                وأين تخسر بالتحديد. استخدمها قبل طلب أي ترقية استقلالية، فالأدلة شرط.
+            """.trimIndent(),
+            risk = Risk.LOW,
+        )
+
+        override suspend fun execute(args: JSONObject, ctx: ToolContext): String {
+            val store = ai.djb.agent.core.MetricsStore(ctx.store)
+            val records = store.records()
+            if (records.isEmpty()) {
+                return "لا تشغيلات مسجّلة بعد. سجّل مهمة واحدة على الأقل ثم عُد — الترقية تحتاج أدلة."
+            }
+            val summary = ai.djb.agent.core.RunMetrics.summarize(records)
+            val promotion = ai.djb.agent.core.RunMetrics.promotionReadiness(records)
+            return buildString {
+                appendLine("سجلّ الأداء (${summary.runs} تشغيلًا):")
+                appendLine("• نجاح: ${((summary.successRate ?: 0.0) * 100).toInt()}% " +
+                    "(${summary.answered} مهمة أُجيبت)")
+                appendLine("• حدّ الخطوات: ${summary.stepCeiling} · خطأ مزوّد: ${summary.providerErrors}" +
+                    " · إيقاف يدوي: ${summary.cancelled}")
+                appendLine("• متوسط الخطوات: ${
+                    summary.averageSteps?.let { String.format("%.1f", it) } ?: "—"
+                }")
+                summary.toolFailureRate?.let {
+                    appendLine("• فشل الأدوات: ${(it * 100).toInt()}% من ${summary.totalToolCalls} نداءً")
+                }
+                appendLine("• التوكنات (تقديرية): ${summary.totalTokens}")
+                appendLine()
+                appendLine("الترقية: ${if (promotion.eligible) "مؤهّل" else "غير مؤهّل"} — ${promotion.reason}")
+                appendLine()
+                appendLine("أين أخسر:")
+                ai.djb.agent.core.RunMetrics.diagnosis(records).forEach { appendLine("• $it") }
+            }.trim()
+        }
+    }
+
     class TrainingStats : AgentTool {
         override val spec = ToolSpec(
             name = "training_stats",

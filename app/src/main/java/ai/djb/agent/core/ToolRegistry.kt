@@ -142,6 +142,7 @@ class ToolRegistry(private val ctx: ToolContext) {
         register(LearningTools.LearnLesson())
         register(LearningTools.ListLessons())
         register(LearningTools.TrainingStats())
+        register(LearningTools.RunReport())
         register(LearningTools.ExportTraining())
 
         // --- continuity: who it is, what it remembers, what it promised ---

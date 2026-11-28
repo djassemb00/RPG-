@@ -17,6 +17,15 @@ data class LlmResponse(
     val content: String,
     val toolCalls: List<ToolCall>,
     val providerLabel: String = "",
+    /**
+     * Wall-clock time for the call that produced this response.
+     *
+     * There is no token accounting here on purpose: parsing `usage` is provider-specific
+     * and silently going wrong, and an invented number is worse than an absent one. The
+     * metrics layer estimates tokens from the actual payloads instead, and labels them
+     * as estimates.
+     */
+    val elapsedMs: Long = 0,
 )
 
 /** The attempt to reach one provider didn't work; the router may try the next. */
@@ -213,6 +222,7 @@ class LlmClient(
         tools: List<ToolSpec>,
         model: String = slot.model,
     ): LlmResponse {
+        val startedAt = System.nanoTime()
         val body = JSONObject().apply {
             put("model", model)
             put("temperature", settings.temperature)
@@ -303,6 +313,6 @@ class LlmClient(
             }
         }
 
-        return LlmResponse(content, calls)
+        return LlmResponse(content, calls, elapsedMs = (System.nanoTime() - startedAt) / 1_000_000)
     }
 }
