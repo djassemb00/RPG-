@@ -95,6 +95,7 @@ jobs:
           set +e
           mkdir -p test-report
           cp app/build/test-results/testDebugUnitTest/*.xml test-report/ 2>/dev/null
+          cp test-output.txt test-report/raw.txt 2>/dev/null
           python3 - <<'PY' > test-report/summary.txt 2>&1
           import glob, xml.etree.ElementTree as ET
           for f in sorted(glob.glob("test-report/*.xml")):
@@ -107,6 +108,19 @@ jobs:
                       print("-" * 60)
           total = sum(int(ET.parse(f).getroot().get("tests", 0)) for f in glob.glob("test-report/*.xml"))
           print("total tests:", total)
+          # Zero tests almost always means compilation failed before any test ran, so
+          # the compiler's own words are the only useful thing in this situation.
+          if total == 0:
+              print("=" * 60)
+              print("compiler output:")
+              for name in ("test-output.txt", "test-report/raw.txt"):
+                  try:
+                      lines = open(name, errors="replace").read().splitlines()
+                  except OSError:
+                      continue
+                  keep = [l for l in lines if l.startswith(("e: ", "w: ", "error:", "FAILURE", "What went wrong"))]
+                  for line in (keep or lines)[-40:]:
+                      print(line)
           PY
           cat test-report/summary.txt
           git config user.name "ci-diagnostics"
