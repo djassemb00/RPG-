@@ -1,9 +1,0 @@
-total tests: 0
-============================================================
-compiler output:
-e: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/core/LlmClient.kt:316:77 Unresolved reference 'startedAt'.
-e: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/core/LlmClient.kt:316:88 None of the following candidates is applicable:
-FAILURE: Build failed with an exception.
-e: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/core/LlmClient.kt:316:77 Unresolved reference 'startedAt'.
-e: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/core/LlmClient.kt:316:88 None of the following candidates is applicable:
-FAILURE: Build failed with an exception.
