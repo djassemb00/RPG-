@@ -179,6 +179,17 @@ class AgentApp : Application() {
                 ).copy(
                     backgroundEnabled = settings.backgroundService,
                     backgroundRunning = settings.foregroundRunning,
+                    nightShiftEnabled = settings.nightShift,
+                    nightShiftMode = if (settings.nightShift) {
+                        ai.djb.agent.core.NightShift.modeFor(
+                            ai.djb.agent.core.NightShift.State(
+                                runsRecorded = metricsSummary().runs,
+                                successRate = metricsSummary().successRate ?: 0.0,
+                            )
+                        )
+                    } else {
+                        null
+                    },
                 )
             )
         }
@@ -213,6 +224,39 @@ class AgentApp : Application() {
 
         // Re-arm anything scheduled; cheap and idempotent.
         runCatching { ai.djb.agent.services.TaskScheduler.scheduleAll(this) }
+    }
+
+    /** Aggregate run metrics, for the night shift's autonomy decision. */
+    fun metricsSummary(): ai.djb.agent.core.RunMetrics.Summary =
+        ai.djb.agent.core.MetricsStore(store).summary()
+
+    /**
+     * One night's work on itself.
+     *
+     * The two modes are the whole safety story:
+     *  - **PROPOSE** reads its own source and records concrete suggestions. It writes no
+     *    code, so a bad night costs a log entry, not a broken app.
+     *  - **APPLY** is only reached when the track record allows it, and even then it goes
+     *    through the same closed sandbox a manual patch does: a failed build publishes
+     *    nothing.
+     *
+     * Returns a short Arabic summary for the audit log.
+     */
+    suspend fun runNightShift(mode: ai.djb.agent.core.NightShift.Mode): String {
+        // The agent asks itself a question with the same engine a user would. That keeps
+        // one code path for "the agent does something", rather than a second, untested one.
+        val prompt = when (mode) {
+            ai.djb.agent.core.NightShift.Mode.PROPOSE ->
+                "أنت الآن في نوبتك الليلية، ولا أحد يراقب. اقرأ كودك الفعلي عبر source_search " +
+                    "وحدّد تحسينًا واحدًا حقيقيًا يستحق التنفيذ. لا تكتب أي ملف. " +
+                    "سجّل اقتراحك عبر remember، واذكر الملف والسطور والسبب بدقة."
+            ai.djb.agent.core.NightShift.Mode.APPLY ->
+                "أنت الآن في نوبتك الليلية، ولا أحد يراقب. اقرأ كودك الفعلي، ونفّذ تحسينًا " +
+                    "واحدًا محددًا: اكتبه بـ source_write، ثم sandbox_verify، ثم self_build. " +
+                    "إن فشل التحقق أو البناء فتوقّف واترك النسخة الحالية سليمة."
+        }
+        val answer = engine.runBlockingTask(prompt)
+        return "${mode.name}: ${answer.take(300)}"
     }
 
     companion object {

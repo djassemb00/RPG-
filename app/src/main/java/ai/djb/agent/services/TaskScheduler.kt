@@ -33,6 +33,8 @@ import kotlinx.coroutines.withContext
  */
 object TaskScheduler {
 
+    private const val NIGHT_WORK = "agent_night_shift"
+
     private const val WORK_PREFIX = "agent_task_"
     private const val TICK_WORK = "agent_schedule_tick"
 
@@ -48,6 +50,28 @@ object TaskScheduler {
             .build()
         WorkManager.getInstance(context)
             .enqueueUniquePeriodicWork(TICK_WORK, ExistingPeriodicWorkPolicy.KEEP, tick)
+
+        scheduleNightShift(context)
+    }
+
+    /**
+     * Arms the night shift.
+     *
+     * Fifteen minutes is WorkManager's floor and also exactly the grace period the owner
+     * asked for, so the check cadence and the requirement coincide. Whether it actually
+     * works is decided inside the worker, by pure logic, from observed device state.
+     *
+     * Registered unconditionally and fired always: leaving it unscheduled while the switch
+     * is off would mean a user who enables it at 23:00 waits until the next reboot.
+     */
+    fun scheduleNightShift(context: Context) {
+        val request = PeriodicWorkRequestBuilder<NightShiftWorker>(15, TimeUnit.MINUTES)
+            // Charging is checked in the policy, not here: a constraint here would silently
+            // skip the run and hide the real reason from the log.
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(context)
+            .enqueueUniquePeriodicWork(NIGHT_WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
     fun scheduleOne(context: Context, task: ScheduledTask) {

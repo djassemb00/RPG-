@@ -236,6 +236,10 @@ fun AgentRoot(app: AgentApp) {
                         vm.setBackgroundEnabled(context, enabled)
                         settingsVersion++
                     },
+                    onToggleNightShift = { enabled ->
+                        vm.setNightShiftEnabled(enabled)
+                        settingsVersion++
+                    },
                 )
                 Tab.BACKUP -> {
                     // Storage Access Framework: the user picks where the file goes,

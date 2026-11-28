@@ -42,6 +42,7 @@ object CapabilityAudit {
         SELF_BUILD("البناء الذاتي: تعديل كودك"),
         VOICE("الصوت: سماع وقراءة"),
         BACKGROUND("الخلفية: عمل والمحادثة مغلقة"),
+        NIGHT_SHIFT("النوبة الليلية: تطوير ذاتي بلا مراقبة"),
     }
 
     enum class Status { LIVE, PARTIAL, BLOCKED }
@@ -68,6 +69,9 @@ object CapabilityAudit {
         val speakEnabled: Boolean = false,
         val backgroundEnabled: Boolean = false,
         val backgroundRunning: Boolean = false,
+        val nightShiftEnabled: Boolean = false,
+        /** Null when the shift is off; PROPOSE/APPLY when it is on. */
+        val nightShiftMode: NightShift.Mode? = null,
     )
 
     data class Capability(
@@ -103,6 +107,24 @@ object CapabilityAudit {
         )
     }
 
+    private fun nightShift(f: Facts): Capability = when {
+        !f.nightShiftEnabled -> Capability(
+            Name.NIGHT_SHIFT, Status.BLOCKED,
+            missing = "مطفأة. لن أطوّر نفسي ليلًا بلا إذنك — هذا أخطر ما يمكن أن أفعله.",
+        )
+        f.nightShiftMode == NightShift.Mode.APPLY -> Capability(
+            Name.NIGHT_SHIFT, Status.PARTIAL,
+            works = "أعمل ليلًا وأعدّل كودي داخل صندوق مغلق",
+            // Even at full evidence this is never "live": a build must be installed.
+            missing = "ما أبنيه يظهر بعد تثبيت النسخة الجديدة، وإن فشل البناء لا يُنشر شيء.",
+        )
+        else -> Capability(
+            Name.NIGHT_SHIFT, Status.PARTIAL,
+            works = "أعمل ليلًا في وضع الاقتراح فقط: أقرأ وأسجّل، ولا أكتب كودًا",
+            missing = "التعديل الذاتي يحتاج ٢٠ تشغيلًا بنجاح ٨٠% — يُقاس من سجلّي لا يُمنح بإعداد.",
+        )
+    }
+
     /**
      * Judges each capability.
      *
@@ -117,6 +139,7 @@ object CapabilityAudit {
         selfBuild(f),
         voice(f),
         background(f),
+        nightShift(f),
     )
 
     private fun brain(f: Facts): Capability = when {
