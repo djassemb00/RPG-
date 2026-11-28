@@ -158,7 +158,6 @@ class SkillRuntimeTest {
                 seen = step.args.optString("text")
                 "ok"
             }
-            "ok"
         }
 
         assertEquals("captured-value", seen)
