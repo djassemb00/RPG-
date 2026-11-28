@@ -16,6 +16,7 @@ import ai.djb.agent.core.TaskStore
 import ai.djb.agent.core.ProviderRegistry
 import ai.djb.agent.core.PatchSandbox
 import ai.djb.agent.core.SelfCode
+import ai.djb.agent.core.SelfInstaller
 import ai.djb.agent.core.SelfUpgrade
 import ai.djb.agent.core.SettingsStore
 import ai.djb.agent.core.ToolContext
@@ -101,6 +102,10 @@ class AgentApp : Application() {
     lateinit var github: GitHubBridge
         private set
 
+    /** Downloads a self-built APK and hands it to the system installer. */
+    lateinit var installer: SelfInstaller
+        private set
+
     override fun onCreate() {
         super.onCreate()
         store = JsonStore(File(filesDir, "agent").apply { mkdirs() })
@@ -125,10 +130,11 @@ class AgentApp : Application() {
         web = WebBridge()
         cloud = CloudBridge(settings)
         github = GitHubBridge(settings)
+        installer = SelfInstaller(this, store, settings)
 
         val context = ToolContext(
             this, store, settings, permissions, bus, shell, adb, backup,
-            selfCode, sandbox, upgrade, growth, lessons, training, web, cloud, github,
+            selfCode, sandbox, upgrade, growth, lessons, training, web, cloud, github, installer,
         )
         registry = ToolRegistry(context)
         registry.installDefaults()

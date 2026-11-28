@@ -16,6 +16,7 @@ import ai.djb.agent.tools.CloudTools
 import ai.djb.agent.tools.GrowthTools
 import ai.djb.agent.tools.LearningTools
 import ai.djb.agent.tools.SystemTools
+import ai.djb.agent.tools.UpdateTools
 import ai.djb.agent.tools.UpgradeTools
 import ai.djb.agent.tools.VisionTools
 import org.json.JSONObject
@@ -121,6 +122,12 @@ class ToolRegistry(private val ctx: ToolContext) {
         register(SelfBuildTools.Staged())
         register(SelfBuildTools.Build())
         register(SelfBuildTools.BuildStatus())
+
+        // --- downloading, verifying and installing a build of itself ---
+        register(UpdateTools.CheckUpdate())
+        register(UpdateTools.DownloadUpdate())
+        register(UpdateTools.InstallUpdate())
+        register(UpdateTools.UpdateStatus())
 
         // --- leaving the phone: web + cloud worker ---
         register(CloudTools.WebFetch())

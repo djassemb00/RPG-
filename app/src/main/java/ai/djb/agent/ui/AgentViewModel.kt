@@ -96,6 +96,7 @@ data class UiState(
     val growth: GrowthViewState = GrowthViewState(),
     val learning: LearningViewState = LearningViewState(),
     val cloud: CloudViewState = CloudViewState(),
+    val update: UpdateViewState = UpdateViewState(),
 )
 
 class AgentViewModel(private val app: AgentApp) : ViewModel() {
@@ -518,6 +519,99 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
             }
             _state.value = _state.value.copy(adbBusy = false, adbResult = text.trim())
             system(text.trim())
+        }
+    }
+
+    fun refreshUpdate() {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val next = app.installer.nextApk()
+            val previous = app.installer.rollbackAvailable()
+            val meta = app.installer.meta()
+            _state.value = _state.value.copy(
+                update = UpdateViewState(
+                    installedVersion = ai.djb.agent.BuildConfig.VERSION_NAME,
+                    installedCode = app.installer.installedVersionCode(),
+                    pendingBytes = next?.length() ?: 0,
+                    pendingSha = meta.lastSha256.take(16),
+                    previousBytes = previous?.length() ?: 0,
+                    canInstall = app.installer.canRequestInstall(),
+                    busy = false,
+                    message = _state.value.update.message,
+                )
+            )
+        }
+    }
+
+    fun downloadSelfUpdate() {
+        _state.value = _state.value.copy(update = _state.value.update.copy(busy = true))
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val asset = app.github.latestAsset()
+            if (asset == null) {
+                _state.value = _state.value.copy(
+                    update = _state.value.update.copy(busy = false, message = "لا أجد نسخة منشورة — اضبط المستودع.")
+                )
+                return@launch
+            }
+            val result = app.installer.download(asset.url)
+            _state.value = _state.value.copy(
+                update = _state.value.update.copy(
+                    busy = false,
+                    message = result.fold(
+                        onSuccess = { "نُزّلت ${it.length() / (1024 * 1024)} ميجابايت — جاهزة للتثبيت." },
+                        onFailure = { "فشل التنزيل: ${it.message}" },
+                    ),
+                )
+            )
+            refreshUpdate()
+        }
+    }
+
+    /** Launches the OS installer. The user still confirms; we only hand over the file. */
+    fun installDownloaded() {
+        val apk = app.installer.nextApk() ?: run {
+            _state.value = _state.value.copy(
+                update = _state.value.update.copy(message = "لا نسخة منزّلة.")
+            )
+            return
+        }
+        if (!app.installer.canRequestInstall()) {
+            app.startActivity(
+                app.installer.unknownSourcesSettingsIntent()
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+            _state.value = _state.value.copy(
+                update = _state.value.update.copy(
+                    message = "افتح الإذن ثم عد واضغط التثبيت مرة أخرى."
+                )
+            )
+            return
+        }
+        runCatching {
+            app.startActivity(app.installer.installIntent(apk))
+            _state.value = _state.value.copy(
+                update = _state.value.update.copy(message = "فتحت مُثبّت النظام — أكّد التثبيت.")
+            )
+        }.onFailure { e ->
+            _state.value = _state.value.copy(
+                update = _state.value.update.copy(message = "تعذّر فتح المثبّت: ${e.message}")
+            )
+        }
+        refreshUpdate()
+    }
+
+    /** Reinstalls the previous APK kept before the last update. */
+    fun rollbackInstall() {
+        val previous = app.installer.rollbackAvailable() ?: run {
+            _state.value = _state.value.copy(
+                update = _state.value.update.copy(message = "لا نسخة سابقة محفوظة.")
+            )
+            return
+        }
+        runCatching {
+            app.startActivity(app.installer.installIntent(previous))
+            _state.value = _state.value.copy(
+                update = _state.value.update.copy(message = "فتحت مثبّت النظام بنسختك السابقة — أكّد.")
+            )
         }
     }
 

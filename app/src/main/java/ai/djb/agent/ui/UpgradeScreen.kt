@@ -116,6 +116,49 @@ fun UpgradeScreen(
             }
 
             item {
+                Card {
+                    Column(Modifier.padding(14.dp)) {
+                        Text("تحديث التطبيق نفسه", style = MaterialTheme.typography.titleSmall)
+                        Spacer(Modifier.height(6.dp))
+                        MonoLabel(
+                            "المثبّتة: ${update.installedVersion} (${update.installedCode})\n" +
+                                "منزّلة وجاهزة: " +
+                                if (update.pendingBytes > 0) {
+                                    "${update.pendingBytes / (1024 * 1024)} ميجابايت · ${update.pendingSha}…"
+                                } else "لا شيء"
+                        )
+                        if (!update.canInstall) {
+                            Spacer(Modifier.height(6.dp))
+                            MonoLabel("يحتاج إذن «تثبيت تطبيقات غير معروفة» لهذا التطبيق.")
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = onDownloadUpdate,
+                                enabled = !update.busy,
+                                modifier = Modifier.weight(1f),
+                            ) { Text(if (update.busy) "…" else "نزّل أحدث نسخة") }
+                            OutlinedButton(
+                                onClick = onInstallUpdate,
+                                enabled = update.pendingBytes > 0,
+                                modifier = Modifier.weight(1f),
+                            ) { Text("ثبّت") }
+                        }
+                        if (update.previousBytes > 0) {
+                            Spacer(Modifier.height(6.dp))
+                            OutlinedButton(onClick = onRollbackApk, modifier = Modifier.fillMaxWidth()) {
+                                Text("أعد تثبيت النسخة السابقة")
+                            }
+                        }
+                        if (update.message != null) {
+                            Spacer(Modifier.height(6.dp))
+                            MonoLabel(update.message)
+                        }
+                    }
+                }
+            }
+
+            item {
                 Button(
                     onClick = { confirmRollback = true },
                     enabled = state.stableId != null && state.candidateId != null,
@@ -206,6 +249,17 @@ fun UpgradeScreen(
         )
     }
 }
+
+data class UpdateViewState(
+    val installedVersion: String = "",
+    val installedCode: Int = 0,
+    val pendingBytes: Long = 0,
+    val pendingSha: String = "",
+    val previousBytes: Long = 0,
+    val canInstall: Boolean = true,
+    val busy: Boolean = false,
+    val message: String? = null,
+)
 
 data class UpgradeVersionView(
     val id: String,

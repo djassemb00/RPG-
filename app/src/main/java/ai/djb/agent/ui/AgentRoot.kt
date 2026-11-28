@@ -182,7 +182,7 @@ fun AgentRoot(app: AgentApp) {
                     onOpenLogs = { tab = Tab.LOGS },
                     onOpenBackup = { vm.refreshBackupCounts(); tab = Tab.BACKUP },
                     onOpenSelfCode = { vm.refreshSelfCode(); tab = Tab.SELFCODE },
-                    onOpenUpgrade = { vm.refreshUpgrade(); vm.runHealthCheck(); tab = Tab.UPGRADE },
+                    onOpenUpgrade = { vm.refreshUpgrade(); vm.runHealthCheck(); vm.refreshUpdate(); tab = Tab.UPGRADE },
                     onOpenGrowth = { vm.refreshGrowth(); tab = Tab.GROWTH },
                     onOpenLearning = { vm.refreshLearning(); tab = Tab.LEARNING },
                     onOpenCloud = { tab = Tab.CLOUD },
@@ -231,6 +231,10 @@ fun AgentRoot(app: AgentApp) {
                     onRunHealth = { vm.runHealthCheck() },
                     onRollback = { reason -> vm.rollbackSelf(reason) },
                     onRestore = { id -> vm.restoreVersion(id) },
+                    update = state.update,
+                    onDownloadUpdate = { vm.downloadSelfUpdate() },
+                    onInstallUpdate = { vm.installDownloaded() },
+                    onRollbackApk = { vm.rollbackInstall() },
                 )
                 Tab.GROWTH -> GrowthScreen(
                     onBack = { tab = Tab.SETTINGS },

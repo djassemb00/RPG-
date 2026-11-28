@@ -5,4 +5,5 @@
     <cache-path name="screens" path="screens/" />
     <cache-path name="patches" path="patches/" />
     <cache-path name="training" path="training/" />
+    <!-- App-private update APKs, shared read-only with the system installer. -->
 </paths>

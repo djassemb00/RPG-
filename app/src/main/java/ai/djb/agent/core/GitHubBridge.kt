@@ -37,6 +37,32 @@ class GitHubBridge(private val settings: SettingsStore) {
 
     data class Report(val ok: Boolean, val errors: List<String>, val raw: String)
 
+    data class Asset(val url: String, val size: Long, val updatedAt: String)
+
+    /** The debug APK of the published release, so the phone knows exactly what to fetch. */
+    fun latestAsset(tag: String = "djb-ai-debug"): Asset? = runCatching {
+        val request = Request.Builder()
+            .url("https://api.github.com/repos/${settings.githubRepo}/releases/tags/$tag")
+            .header("Accept", "application/vnd.github+json")
+            .apply { if (settings.githubToken.isNotBlank()) header("Authorization", "Bearer ${settings.githubToken}") }
+            .build()
+        http.newCall(request).execute().use { res ->
+            if (!res.isSuccessful) return null
+            val assets = JSONObject(res.body?.string().orEmpty()).optJSONArray("assets") ?: return null
+            for (i in 0 until assets.length()) {
+                val a = assets.optJSONObject(i) ?: continue
+                if (a.optString("name").endsWith(".apk")) {
+                    return Asset(
+                        url = a.optString("browser_download_url"),
+                        size = a.optLong("size"),
+                        updatedAt = a.optString("updated_at"),
+                    )
+                }
+            }
+            null
+        }
+    }.getOrNull()
+
     fun isConfigured(): Boolean =
         settings.githubToken.isNotBlank() && settings.githubRepo.contains('/')
 
