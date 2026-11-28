@@ -61,6 +61,11 @@ class SettingsStore(private val store: JsonStore) {
         get() = json().optBoolean("show_routing", true)
         set(value) = put("show_routing", value)
 
+    /** Conversation budget in estimated tokens before older results are elided. */
+    var contextBudget: Int
+        get() = json().optInt("context_budget", 24000)
+        set(value) = put("context_budget", value.coerceIn(4000, 200000))
+
     /**
      * Send only the tools relevant to the current step instead of all ~101.
      * Off restores the old behaviour (every tool, every call) for comparison.

@@ -177,8 +177,18 @@ class AgentEngine(
                     logLine("menu", ToolSelector.explain(allSpecs.size, menu) + " (وصف $descChars حرف)")
                 )
             }
+            // Fit the conversation into the budget before sending. This never mutates
+            // `messages` itself: the full transcript stays in memory for the log, and
+            // each request gets a trimmed view.
+            val fitted = ContextBudget.fit(
+                messages,
+                ContextBudget.Limits(maxTokens = settings.contextBudget),
+            )
+            if (fitted.trimmed) {
+                store.appendLog(logLine("context", fitted.explain()))
+            }
             val response = try {
-                client.chat(messages, menu, phase)
+                client.chat(fitted.messages, menu, phase)
             } catch (e: Exception) {
                 bus.emit(AgentEvent.Log("فشل الاتصال بالموديل: ${e.message}", LogLevel.ERROR))
                 store.appendLog(logLine("llm_error", e.message.orEmpty()))
