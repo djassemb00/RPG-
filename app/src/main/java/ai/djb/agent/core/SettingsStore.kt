@@ -61,6 +61,21 @@ class SettingsStore(private val store: JsonStore) {
         get() = json().optBoolean("show_routing", true)
         set(value) = put("show_routing", value)
 
+    /**
+     * Read replies aloud.
+     *
+     * Off by default: a phone that starts talking in a pocket is alarming, and speech is
+     * audible to everyone in the room in a way a screen is not.
+     */
+    var speakReplies: Boolean
+        get() = json().optBoolean("speak_replies", false)
+        set(value) = put("speak_replies", value)
+
+    /** Whether the owner has already been shown the microphone explanation. */
+    var voiceIntroSeen: Boolean
+        get() = json().optBoolean("voice_intro_seen", false)
+        set(value) = put("voice_intro_seen", value)
+
     /** Conversation budget in estimated tokens before older results are elided. */
     var contextBudget: Int
         get() = json().optInt("context_budget", 24000)
