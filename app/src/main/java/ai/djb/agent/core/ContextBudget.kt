@@ -166,10 +166,15 @@ object ContextBudget {
     /**
      * Groups messages so an assistant turn and the tool replies answering it stay
      * together. Splitting this pair is what turns a trim into an HTTP 400.
+     *
+     * Note which user message is treated as "the task": the **last** one. The engine
+     * replays the previous exchange before appending the current task, so the first
+     * user message belongs to an older conversation. Protecting it — the obvious guess —
+     * would preserve stale context and leave the real task droppable.
      */
     private fun units(messages: List<ChatMessage>): List<Unit> {
         val out = ArrayList<Unit>()
-        var firstUserSeen = false
+        val lastUserIndex = messages.indexOfLast { it.role == Role.USER }
         var i = 0
         while (i < messages.size) {
             val m = messages[i]
@@ -193,8 +198,7 @@ object ContextBudget {
                     i = j
                 }
                 m.role == Role.USER -> {
-                    out += Unit(listOf(m), containsTask = !firstUserSeen)
-                    firstUserSeen = true
+                    out += Unit(listOf(m), containsTask = i == lastUserIndex)
                     i++
                 }
                 else -> {

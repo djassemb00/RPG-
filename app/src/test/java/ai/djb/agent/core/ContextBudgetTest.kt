@@ -172,6 +172,33 @@ class ContextBudgetTest {
     }
 
     @Test
+    fun `the current task survives when an older conversation is replayed first`() {
+        // This mirrors what the engine actually builds: system, then the previous
+        // exchange from memory, THEN the current task. The naive rule — "the first
+        // user message is the task" — protects the stale exchange and lets the real
+        // task be dropped. That bug was live for one commit.
+        val messages = buildList {
+            add(system())
+            // Replayed older exchange.
+            add(user("سؤال قديم عن الطقس"))
+            add(ChatMessage.assistant("كان الجو صحوًا."))
+            // The real task.
+            add(user("المهمة الحالية: أرسل رسالة إلى أحمد"))
+            for (i in 1..30) {
+                add(assistantCalls("c$i"))
+                add(toolReply("c$i", "ك".repeat(1500)))
+            }
+        }
+        val result = ContextBudget.fit(messages, ContextBudget.Limits(maxTokens = 1200))
+
+        assertTrue("units must have been dropped", result.droppedUnits > 0)
+        assertTrue(
+            "the CURRENT task must survive the trim",
+            result.messages.any { it.role == Role.USER && it.content.contains("المهمة الحالية") },
+        )
+    }
+
+    @Test
     fun `the most recent turns are kept even under a tiny budget`() {
         val messages = buildList {
             add(system())
