@@ -155,6 +155,8 @@ class AgentEngine(
         var toolCalls = 0
         var toolErrors = 0
         var denials = 0
+        // Time spent waiting on providers, accumulated per response.
+        var modelMs = 0L
 
         // Tools actually used, newest first. Feeds the selector's stickiness rule so a
         // burst of UI actions keeps its own tools around without re-deriving them.
@@ -209,11 +211,12 @@ class AgentEngine(
                 store.appendLog(logLine("llm_error", e.message.orEmpty()))
                 recordRun(
                     startedAt, RunMetrics.Outcome.PROVIDER_ERROR, step,
-                    toolCalls, toolErrors, denials, messages,
+                    toolCalls, toolErrors, denials, messages, modelMs,
                 )
                 return
             }
 
+            modelMs += response.elapsedMs
             if (response.content.isNotBlank()) {
                 bus.emit(AgentEvent.Log(response.content))
             }
@@ -227,7 +230,7 @@ class AgentEngine(
                 persistTurn(task, response.content, messages)
                 recordRun(
                     startedAt, RunMetrics.Outcome.ANSWERED, step,
-                    toolCalls, toolErrors, denials, messages,
+                    toolCalls, toolErrors, denials, messages, modelMs,
                 )
                 // The run finished with an answer rather than an error: this is exactly
                 // the evidence the learning loop needs, so it books a lesson in the
@@ -286,7 +289,7 @@ class AgentEngine(
         // so it gets its own outcome instead of being lumped in with "failed".
         recordRun(
             startedAt, RunMetrics.Outcome.STEP_CEILING, step,
-            toolCalls, toolErrors, denials, messages,
+            toolCalls, toolErrors, denials, messages, modelMs,
         )
     }
 
@@ -306,6 +309,7 @@ class AgentEngine(
         toolErrors: Int,
         denials: Int,
         messages: List<ChatMessage>,
+        modelMs: Long = 0,
     ) {
         runCatching {
             // Input estimate: everything the model was shown. Output: what it produced.
@@ -323,12 +327,13 @@ class AgentEngine(
                 tokensIn = inputTokens,
                 tokensOut = outputTokens,
                 durationMs = System.currentTimeMillis() - startedAt,
+                modelMs = modelMs,
             )
             metrics.append(record)
             val records = metrics.records()
             store.appendLog(
                 logLine("metrics", "${outcome.name} steps=$steps tools=$toolCalls " +
-                    "errors=$toolErrors tokens≈${inputTokens + outputTokens}")
+                    "errors=$toolErrors tokens≈${inputTokens + outputTokens} model=${modelMs}ms")
             )
             bus.emit(AgentEvent.Log(RunMetrics.headline(records)))
         }.onFailure {

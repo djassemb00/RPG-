@@ -277,7 +277,10 @@ class LlmClient(
             throw AttemptFailed("$hint: $snippet", retryable = code == 429 || code >= 500)
         }
 
-        return parse(text)
+        // Timed around the parse too: the wall-clock cost of a call is what the user
+        // waits for, not just the socket time.
+        val latency = (System.nanoTime() - startedAt) / 1_000_000
+        return parse(text).copy(elapsedMs = latency)
     }
 
     private fun parse(raw: String): LlmResponse {
@@ -313,6 +316,6 @@ class LlmClient(
             }
         }
 
-        return LlmResponse(content, calls, elapsedMs = (System.nanoTime() - startedAt) / 1_000_000)
+        return LlmResponse(content, calls)
     }
 }

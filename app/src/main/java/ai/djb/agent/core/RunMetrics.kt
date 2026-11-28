@@ -43,6 +43,13 @@ object RunMetrics {
         val tokensOut: Int,
         /** Wall-clock duration; 0 when unknown. */
         val durationMs: Long = 0,
+        /**
+         * How much of [durationMs] was spent waiting on providers.
+         *
+         * The split matters for diagnosis: a slow run caused by the network needs a
+         * different fix from a slow run caused by too many steps.
+         */
+        val modelMs: Long = 0,
     ) {
         fun toJson(): JSONObject = JSONObject().apply {
             put("at", at)
@@ -54,6 +61,7 @@ object RunMetrics {
             put("tokens_in", tokensIn)
             put("tokens_out", tokensOut)
             put("duration_ms", durationMs)
+            put("model_ms", modelMs)
         }
 
         companion object {
@@ -68,6 +76,7 @@ object RunMetrics {
                 tokensIn = obj.optInt("tokens_in", 0),
                 tokensOut = obj.optInt("tokens_out", 0),
                 durationMs = obj.optLong("duration_ms", 0),
+                modelMs = obj.optLong("model_ms", 0),
             )
         }
     }
@@ -85,6 +94,7 @@ object RunMetrics {
         val totalDenials: Int,
         val totalTokens: Int,
         val totalDurationMs: Long,
+        val totalModelMs: Long = 0,
     ) {
         /** The number the autonomy rule actually asks about. */
         val successRate: Double?
@@ -122,6 +132,7 @@ object RunMetrics {
         totalDenials = records.sumOf { it.denials },
         totalTokens = records.sumOf { it.tokensIn + it.tokensOut },
         totalDurationMs = records.sumOf { it.durationMs },
+        totalModelMs = records.sumOf { it.modelMs },
     )
 
     /**
