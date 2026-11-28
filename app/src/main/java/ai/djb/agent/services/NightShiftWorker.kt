@@ -7,6 +7,7 @@ import android.os.PowerManager
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import ai.djb.agent.AgentApp
+import ai.djb.agent.core.AgentNotifications
 import ai.djb.agent.core.NightShift
 import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
