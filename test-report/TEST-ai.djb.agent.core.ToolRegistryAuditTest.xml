@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ai.djb.agent.core.ToolRegistryAuditTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-28T21:11:05" hostname="runnervm3lb7s" time="0.027">
+  <properties/>
+  <testcase name="required is a JSON array of strings, never an object" classname="ai.djb.agent.core.ToolRegistryAuditTest" time="0.017"/>
+  <testcase name="every class referenced by the registry exists and is constructible" classname="ai.djb.agent.core.ToolRegistryAuditTest" time="0.001"/>
+  <testcase name="every description is present and within a size a model can use" classname="ai.djb.agent.core.ToolRegistryAuditTest" time="0.0"/>
+  <testcase name="array parameters declare their items" classname="ai.djb.agent.core.ToolRegistryAuditTest" time="0.0"/>
+  <testcase name="every sanitised schema is a valid object schema" classname="ai.djb.agent.core.ToolRegistryAuditTest" time="0.004"/>
+  <testcase name="every tool name is snake_case and callable" classname="ai.djb.agent.core.ToolRegistryAuditTest" time="0.002"/>
+  <testcase name="high risk tools are explicitly marked" classname="ai.djb.agent.core.ToolRegistryAuditTest" time="0.0"/>
+  <testcase name="no duplicate names" classname="ai.djb.agent.core.ToolRegistryAuditTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

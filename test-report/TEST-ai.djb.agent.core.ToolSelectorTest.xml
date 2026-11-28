@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ai.djb.agent.core.ToolSelectorTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-11-28T21:11:05" hostname="runnervm3lb7s" time="0.029">
+  <properties/>
+  <testcase name="a buried tool is still reachable through its description" classname="ai.djb.agent.core.ToolSelectorTest" time="0.009"/>
+  <testcase name="shell tools appear once shell is available" classname="ai.djb.agent.core.ToolSelectorTest" time="0.001"/>
+  <testcase name="a tool used in the previous step stays in the menu" classname="ai.djb.agent.core.ToolSelectorTest" time="0.001"/>
+  <testcase name="a task about battery pulls in device_info" classname="ai.djb.agent.core.ToolSelectorTest" time="0.002"/>
+  <testcase name="adb tools are withheld when nothing is paired" classname="ai.djb.agent.core.ToolSelectorTest" time="0.001"/>
+  <testcase name="adb tools appear when a device is paired" classname="ai.djb.agent.core.ToolSelectorTest" time="0.001"/>
+  <testcase name="shell tools are withheld when shell is unavailable" classname="ai.djb.agent.core.ToolSelectorTest" time="0.002"/>
+  <testcase name="core tools are always in the menu even when the task mentions nothing" classname="ai.djb.agent.core.ToolSelectorTest" time="0.001"/>
+  <testcase name="selection is deterministic for the same inputs" classname="ai.djb.agent.core.ToolSelectorTest" time="0.004"/>
+  <testcase name="stickiness expires so dead ends do not stick forever" classname="ai.djb.agent.core.ToolSelectorTest" time="0.0"/>
+  <testcase name="the menu is far smaller than the catalogue" classname="ai.djb.agent.core.ToolSelectorTest" time="0.001"/>
+  <testcase name="a tiny catalogue is returned whole rather than padded with nothing" classname="ai.djb.agent.core.ToolSelectorTest" time="0.0"/>
+  <testcase name="an english task about searching pulls in web_search" classname="ai.djb.agent.core.ToolSelectorTest" time="0.002"/>
+  <testcase name="an arabic task about tapping pulls in the click tools" classname="ai.djb.agent.core.ToolSelectorTest" time="0.001"/>
+  <testcase name="an empty catalogue yields an empty menu instead of crashing" classname="ai.djb.agent.core.ToolSelectorTest" time="0.0"/>
+  <testcase name="the last tool result influences the menu" classname="ai.djb.agent.core.ToolSelectorTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
