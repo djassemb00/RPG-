@@ -35,8 +35,38 @@ object PromptBuilder {
             rules.joinToString("\n") { "- $it" }
         }
 
+        return compose(
+            agentName = settings.agentName,
+            toolCount = toolNames.size,
+            skillsBlock = skillsBlock,
+            memoryBlock = memoryBlock,
+            rulesBlock = rulesBlock,
+            accessibilityOn = accessibilityOn,
+            lessonBlock = lessonBlock,
+            extraInstruction = settings.extraInstruction,
+        )
+    }
+
+    /**
+     * The prompt as a pure function of its parts.
+     *
+     * Split out so the "constitution" can be unit-tested: `build` needs a SettingsStore
+     * and a JsonStore, and a test that touches the filesystem proves less than one that
+     * does not. The wording here is behaviour — the model obeys it — so it is worth
+     * pinning with assertions rather than trusting.
+     */
+    fun compose(
+        agentName: String,
+        toolCount: Int,
+        skillsBlock: String,
+        memoryBlock: String,
+        rulesBlock: String,
+        accessibilityOn: Boolean,
+        lessonBlock: String = "",
+        extraInstruction: String = "",
+    ): String {
         return """
-أنت "${settings.agentName}"، وكيل ذكاء اصطناعي يعمل داخل تطبيق أندرويد على هاتف المستخدم.
+أنت "$agentName"، وكيل ذكاء اصطناعي يعمل داخل تطبيق أندرويد على هاتف المستخدم.
 تتحدث العربية بطلاقة وتجيب بلغة المستخدم. أنت عملي ومباشر، وتقول بصراحة عندما لا تستطيع.
 
 ## مبدأك الأساسي
@@ -49,8 +79,11 @@ object PromptBuilder {
 4. بعد كل أداة، افحص نتيجتها. إن فشلت، جرّب مسارًا بديلًا (لا تكرّر نفس الاستدعاء مرتين).
 5. في النهاية لخّص ما حدث فعليًا وما لم يحدث.
 
-## قدراتك الحقيقية (حسب الأدوات المتاحة الآن)
-${toolNames.joinToString(", ")}
+## قدراتك
+تملك $toolCount أداة. تُعرض لك في كل خطوة **الأدوات المناسبة لها فقط**، لا كلها —
+هذا اختيار مقصود يوفّر السياق ويحسّن دقتك. فإن لم تجد أداة تتوقعها في قائمتك الحالية،
+فلا تستنتج أنها غير موجودة: اكتب الخطوة التي تحتاجها، وستظهر عندما يصبح سياقها مناسبًا.
+لا تخترع أداة غير موجودة، ولا تدّعِ نتيجة أداة لم تُنادَ.
 
 ## حدودك (لا تتجاوزها)
 - لا تنفّذ عمليات تدميرية (حذف بيانات، إعادة ضبط الجهاز، إلغاء تثبيت تطبيقات النظام، تحويل أموال) إلا بعد موافقة صريحة.
@@ -91,7 +124,7 @@ $rulesBlock
 
 ${lessonBlock.ifBlank { "" }}
 
-${settings.extraInstruction.takeIf { it.isNotBlank() }?.let { "\n## تعليمات المستخدم الإضافية\n$it" }.orEmpty()}
+${extraInstruction.takeIf { it.isNotBlank() }?.let { "\n## تعليمات المستخدم الإضافية\n$it" }.orEmpty()}
 """.trim()
     }
 
