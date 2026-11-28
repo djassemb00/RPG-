@@ -105,6 +105,27 @@ class ToolRegistryAuditTest {
     }
 
     @Test
+    fun `every class referenced by the registry exists and is constructible`() {
+        // The registry names classes in code, so a renamed or deleted tool class is a
+        // compile error there — but a *spec* can still be built by a class that throws on
+        // construction. Keeping this list honest is what makes the audit trustworthy.
+        val classes = listOf(
+            "ai.djb.agent.tools.MemoryTools\$Remember",
+            "ai.djb.agent.tools.SkillAuthoringTools\$CreateSkill",
+            "ai.djb.agent.tools.SelfBuildTools\$Build",
+            "ai.djb.agent.tools.UpgradeTools\$Promote",
+            "ai.djb.agent.tools.UpdateTools\$InstallUpdate",
+            "ai.djb.agent.tools.SoulTools\$Promise_",
+            "ai.djb.agent.tools.CloudTools\$WebFetch",
+        )
+        classes.forEach { fqn ->
+            val clazz = Class.forName(fqn)
+            val instance = clazz.getDeclaredConstructor().newInstance()
+            assertTrue(instance is AgentTool)
+        }
+    }
+
+    @Test
     fun `array parameters declare their items`() {
         specFactories.map { it() }.forEach { spec ->
             val props = spec.parameters.optJSONObject("properties") ?: return@forEach
