@@ -216,7 +216,7 @@ object ToolSelector {
     fun isAllowed(name: String, env: Environment): Boolean = when (GATED[name]) {
         Gate.Shell -> env.shellAvailable
         Gate.Adb -> env.adbPaired
-        Gate.None, null -> true
+        null -> true
     }
 
     /**
