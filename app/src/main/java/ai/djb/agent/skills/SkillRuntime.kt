@@ -74,6 +74,8 @@ class SkillRuntime {
                 log.append("[$index] شرط «${branch.when_}» تحقّق → ${branch.then.size} خطوة\n")
                 val nested = runSteps(branch.then, params, captured, invoke, "$index.y")
                 log.append(nested.transcript)
+                // The branch body reports the inner step it failed on; the count is
+                // accumulated here so the outer number stays a true total.
                 executed += nested.executed
                 if (nested.failedAt != null) {
                     return Outcome(log.toString(), index, nested.error, executed)

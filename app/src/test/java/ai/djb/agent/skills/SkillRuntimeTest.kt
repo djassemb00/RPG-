@@ -152,7 +152,12 @@ class SkillRuntimeTest {
             ),
             JSONObject().put("greeting", "hi"),
         ) { step ->
-            if (step.tool == "first") "captured-value" else seen = step.args.optString("text")
+            if (step.tool == "first") {
+                "captured-value"
+            } else {
+                seen = step.args.optString("text")
+                "ok"
+            }
             "ok"
         }
 

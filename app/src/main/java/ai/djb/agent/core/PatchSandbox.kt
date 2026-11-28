@@ -279,6 +279,14 @@ object CodeText {
                 c == '/' && next == '*' -> { blockDepth = 1; i++ }
                 triple -> { inRaw = true; i += 2 }
                 c == '"' -> inString = true
+                // A char literal may contain a quote ('"'), which would otherwise be
+                // read as the start of a string and swallow the rest of the line.
+                c == '\'' -> {
+                    var j = i + 1
+                    if (j < text.length && text[j] == '\\') j += 2 else j += 1
+                    while (j < text.length && text[j] != '\'') j++
+                    i = j.coerceAtMost(text.length - 1)
+                }
                 else -> out.append(c)
             }
             i++

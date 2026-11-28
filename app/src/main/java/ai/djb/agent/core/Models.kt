@@ -129,9 +129,15 @@ object SchemaSanitizer {
             }
         }
         root.optJSONArray("required")?.let { req ->
+            // Strict providers reject a required key that has no matching property — the
+            // same class of 400 as enum-without-type, and just as fatal to the request.
+            val declared = root.optJSONObject("properties")
             val cleaned = JSONArray()
             for (i in 0 until req.length()) {
-                req.optString(i).takeIf { it.isNotBlank() }?.let { cleaned.put(it) }
+                val name = req.optString(i)
+                if (name.isBlank()) continue
+                if (declared != null && !declared.has(name)) continue
+                cleaned.put(name)
             }
             root.put("required", cleaned)
         }
