@@ -42,7 +42,7 @@ fun SettingsScreen(
     onOpenLearning: () -> Unit = {},
     onOpenCloud: () -> Unit = {},
     onOpenSoul: () -> Unit = {},
-    onSaveBehaviour: (String, Autonomy, Boolean, Int, String, Boolean, Boolean) -> Unit,
+    onSaveBehaviour: (String, Autonomy, Boolean, Int, String, Boolean, Boolean, Boolean) -> Unit,
     onEnableAccessibility: () -> Unit,
 ) {
     var name by remember(state.agentName) { mutableStateOf(state.agentName) }

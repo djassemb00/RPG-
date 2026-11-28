@@ -222,8 +222,8 @@ fun AgentRoot(app: AgentApp) {
                     onOpenLearning = { vm.refreshLearning(); tab = Tab.LEARNING },
                     onOpenCloud = { tab = Tab.CLOUD },
                     onOpenSoul = { vm.refreshSoul(); tab = Tab.SOUL },
-                    onSaveBehaviour = { name, autonomy, selfImprove, steps, extra, vision, autoLearn ->
-                        vm.saveBehaviour(name, autonomy, selfImprove, steps, extra, vision, autoLearn)
+                    onSaveBehaviour = { name, autonomy, selfImprove, steps, extra, vision, autoLearn, speak ->
+                        vm.saveBehaviour(name, autonomy, selfImprove, steps, extra, vision, autoLearn, speak)
                         settingsVersion++
                     },
                     onEnableAccessibility = {

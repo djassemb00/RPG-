@@ -5,6 +5,7 @@ import ai.djb.agent.core.BackupManager
 import ai.djb.agent.core.AgentEngine
 import ai.djb.agent.core.EventBus
 import ai.djb.agent.core.GitHubBridge
+import ai.djb.agent.core.VoiceEngine
 import ai.djb.agent.core.GrowthEngine
 import ai.djb.agent.core.HealthCheck
 import ai.djb.agent.core.JsonStore
