@@ -54,6 +54,10 @@ fun UpgradeScreen(
     onRunHealth: () -> Unit,
     onRollback: (String) -> Unit,
     onRestore: (String) -> Unit,
+    update: UpdateViewState = UpdateViewState(),
+    onDownloadUpdate: () -> Unit = {},
+    onInstallUpdate: () -> Unit = {},
+    onRollbackApk: () -> Unit = {},
 ) {
     var confirmRollback by remember { mutableStateOf(false) }
     val fmt = remember { SimpleDateFormat("MM-dd HH:mm", Locale.US) }
