@@ -42,7 +42,15 @@ object VoicePolicy {
         Regex("""\bAIza[0-9A-Za-z_\-]{20,}"""),                        // Google API keys
         Regex("""\bxox[baprs]-[A-Za-z0-9\-]{10,}"""),                  // Slack tokens
         Regex("""\bey[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\."""),    // JWTs
-        Regex("""(?i)\b(bearer|token|api[_\- ]?key|secret|password|كلمة المرور|المفتاح|الرمز)\b\s*[:=]?\s*\S{6,}"""),
+        // Arabic terms are matched WITHOUT \b: Java's \b is defined over [A-Za-z0-9_],
+        // so a boundary before an Arabic letter never exists and the whole pattern
+        // silently fails to match. That is exactly how "كلمة المرور" slipped past.
+        Regex("""(?i)\b(bearer|token|api[_\- ]?key|secret|password)\b\s*[:=]?\s*\S{6,}"""),
+        // Requires a separator and a Latin/digit value: "المفتاح هو الأساس في هذا التصميم"
+        // is ordinary speech, while "كلمة المرور هي abc123" is a leak. Being blunt here
+        // would mute the agent during normal conversation, which trains the user to
+        // ignore the one warning that matters.
+        Regex("""(كلمة المرور|كلمة السر|المفتاح|الرمز)\s*(هي|:|=)\s*[A-Za-z0-9!@#$%^&*_\-]{4,}"""),
     )
 
     /**

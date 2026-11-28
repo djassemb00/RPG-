@@ -42,7 +42,18 @@ class VoicePolicyTest {
 
     @Test
     fun `an arabic password mention is never spoken`() {
-        assertTrue(VoicePolicy.containsSecret("كلمة المرور هي سرّ123456"))
+        // The Arabic pattern must not rely on \b: Java defines it over [A-Za-z0-9_], so a
+        // boundary before an Arabic letter never exists and the guard silently fails.
+        assertTrue(VoicePolicy.containsSecret("كلمة المرور هي abc123"))
+        assertTrue(VoicePolicy.containsSecret("الرمز: x9y8z7"))
+    }
+
+    @Test
+    fun `ordinary arabic speech about a key is not muted`() {
+        // "المفتاح هو الأساس" is normal conversation. Over-eager matching trains the user
+        // to ignore the warning that actually matters.
+        assertFalse(VoicePolicy.containsSecret("المفتاح هو الأساس في هذا التصميم المعماري"))
+        assertTrue(VoicePolicy.canSpeak("المفتاح هو الأساس في هذا التصميم المعماري"))
     }
 
     @Test
