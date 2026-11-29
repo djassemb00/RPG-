@@ -260,6 +260,15 @@ fun AgentRoot(app: AgentApp) {
                         vm.chooseLocalModel(id)
                         settingsVersion++
                     },
+                    onInstallEngine = { url -> vm.installEngine(url) },
+                    onRollbackEngine = {
+                        vm.rollbackEngine()
+                        settingsVersion++
+                    },
+                    onUninstallEngine = {
+                        vm.uninstallEngine()
+                        settingsVersion++
+                    },
                 )
                 Tab.BACKUP -> {
                     // Storage Access Framework: the user picks where the file goes,

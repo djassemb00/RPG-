@@ -17,6 +17,7 @@ import ai.djb.agent.tools.SkillAuthoringTools
 import ai.djb.agent.tools.BackgroundTools
 import ai.djb.agent.tools.CapabilityTools
 import ai.djb.agent.tools.CloudTools
+import ai.djb.agent.tools.EngineTools
 import ai.djb.agent.tools.GrowthTools
 import ai.djb.agent.tools.LearningTools
 import ai.djb.agent.tools.SoulTools
@@ -167,6 +168,11 @@ class ToolRegistry(private val ctx: ToolContext) {
         // --- the on-device model: what this phone can run, and what it may answer ---
         register(LocalModelTools.LocalModelStatus())
         register(LocalModelTools.ChooseLocalModel())
+
+        // --- the native engine: the code that actually runs a model on this phone ---
+        register(EngineTools.EngineStatus())
+        register(EngineTools.RollbackEngine())
+        register(EngineTools.InstallEngine())
 
         // --- growth: judge itself from its own record ---
         register(GrowthTools.Assess())
