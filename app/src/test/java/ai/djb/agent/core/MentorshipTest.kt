@@ -272,6 +272,44 @@ class MentorshipTest {
         }
     }
 
+    @Test
+    fun `a similar task is rehearsal material, never an answer`() {
+        // The failure this prevents is silent and expensive: a plan saying "write to
+        // Ahmed" reused for "write to Sara" looks like a good match by the numbers, is
+        // delivered as a confident answer, and is wrong.
+        val learned = lesson(task = "أرسل رسالة إلى أحمد")
+        assertFalse(
+            "a different recipient changes the plan, so the pupil may not answer aloud",
+            Mentorship.safeToAnswer(learned, "أرسل رسالة إلى سارة"),
+        )
+        // A higher match than bestMatch would accept, and still not enough to answer.
+        assertTrue("it is still close enough to rehearse on", Mentorship.matchScore(learned, "أرسل رسالة إلى سارة") > 0)
+    }
+
+    @Test
+    fun `an effectively identical task may be answered aloud`() {
+        val learned = lesson(task = "أرسل رسالة إلى أحمد")
+        assertTrue(Mentorship.safeToAnswer(learned, "أرسل رسالة إلى أحمد"))
+        assertTrue(
+            "a filler word must not disqualify an otherwise identical task",
+            Mentorship.safeToAnswer(learned, "أرسل رسالة إلى أحمد الآن"),
+        )
+    }
+
+    @Test
+    fun `the bar for answering is far above the bar for matching`() {
+        // These two must never converge: matching decides whether a lesson is relevant,
+        // answering decides whether the user sees it. Collapsing them would let a 60%
+        // resemblance speak with the authority of a 100% one.
+        assertTrue(Mentorship.soloThreshold > 45)
+    }
+
+    @Test
+    fun `a failed lesson cannot be answered aloud even when the task is identical`() {
+        val failed = lesson(task = "أرسل رسالة إلى أحمد", failures = 3)
+        assertFalse(Mentorship.safeToAnswer(failed, "أرسل رسالة إلى أحمد"))
+    }
+
     // --- gaps and reporting -----------------------------------------------------
 
     @Test

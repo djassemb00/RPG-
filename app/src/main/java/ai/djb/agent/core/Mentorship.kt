@@ -220,22 +220,32 @@ object Mentorship {
         val a = normalise(lesson.task)
         val b = normalise(task)
         if (a.isEmpty() || b.isEmpty()) return 0
-        if (a == b) return 100
+        // The penalty applies even to an exact match. A task that was tried and failed is
+        // not as trustworthy as one that worked, however identical the wording is — and
+        // skipping the penalty here was a real hole: identical tasks are exactly where the
+        // pupil is most likely to be asked again.
+        val penalty = (lesson.failures * 15).coerceAtMost(45)
+        if (a == b) return 100 - penalty
         val aWords = a.split(' ').filter { it.length > 1 }.toSet()
         val bWords = b.split(' ').filter { it.length > 1 }.toSet()
         if (aWords.isEmpty() || bWords.isEmpty()) return 0
         val shared = aWords.intersect(bWords).size
         val union = aWords.union(bWords).size
         val jaccard = (shared * 100) / union
-        // A lesson that failed when applied is trusted less, but not discarded: one failure
-        // may have been the device, and the second will settle it.
-        val penalty = (lesson.failures * 15).coerceAtMost(45)
+        // Trusted less, but not discarded: one failure may have been the device, and the
+        // second will settle it.
         return (jaccard - penalty).coerceAtLeast(0)
     }
 
     /** Strips Arabic diacritics, tatweel and punctuation so matching survives real typing. */
     fun normalise(text: String): String = text
         .replace(Regex("[\u064B-\u0652\u0670\u0640]"), "")
+        // People type "ارسل" for "أرسل" and "الى" for "إلى" constantly. Folding the alef
+        // and alef-maqsura forms is what makes a lesson learned from one spelling findable
+        // when the user types another — without it, matching fails on the most ordinary
+        // Arabic input, which is the only input that matters.
+        .replace(Regex("[\u0623\u0625\u0622]"), "\u0627")
+        .replace(Regex("\u0649"), "\u064A")
         .replace(Regex("[^\\p{L}\\p{N} ]"), " ")
         .replace(Regex("\\s+"), " ")
         .trim()
@@ -248,6 +258,25 @@ object Mentorship {
             .filter { (_, score) -> score >= threshold }
             .maxByOrNull { (lesson, score) -> score * 100 + (lesson.successes - lesson.failures) }
             ?.first
+
+    /**
+     * How close a task must be to its lesson before the pupil may answer *aloud*.
+     *
+     * Far higher than the match threshold, and for a reason the arithmetic makes concrete:
+     * a plan learned for "أرسل رسالة إلى أحمد" still names Ahmed. Reusing it for
+     * "أرسل رسالة إلى سارة" scores about 60 — a decent match, and a completely wrong
+     * answer, delivered with full confidence to the user.
+     *
+     * So a middling match is rehearsal material only: the pupil drafts, the supervisor
+     * marks, and the user still gets the teacher. A near-identical task — one extra filler
+     * word, a different spelling — is safe to answer because the plan's content is
+     * unaffected. The rule is not "similar", it is "nothing in the plan needs to change".
+     */
+    const val soloThreshold = 80
+
+    /** Whether this lesson may answer the user directly, or only be rehearsed on. */
+    fun safeToAnswer(lesson: Lesson, task: String): Boolean =
+        matchScore(lesson, task) >= soloThreshold
 
     /**
      * What the pupil still cannot do, phrased as a lesson for the teacher to fill.

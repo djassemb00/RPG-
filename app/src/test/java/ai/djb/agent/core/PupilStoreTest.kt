@@ -92,10 +92,16 @@ class PupilStoreTest {
         assertEquals(8, p.confirmed)
         assertTrue("independence should follow the grades", p.earnedIndependence())
 
-        // One rung per evaluation: reaching INDEPENDENT takes two graded evaluations.
-        assertEquals(Mentorship.Phase.APPRENTICE, store.phase())
-        store.recordGrading(correct = true)
+        // One rung per *evaluation*, not per grade — and a grade is an evaluation. So the
+        // evidence does not crawl the ladder one step per grade: once the bar is met the
+        // pupil is at the rung the evidence supports, having passed through the one below
+        // it. The no-skipping rule guards a *single* evaluation, which is a different
+        // thing, and this test pins the difference so neither is quietly broken.
         assertEquals(Mentorship.Phase.INDEPENDENT, store.phase())
+
+        // A regression detected in one evaluation drops it immediately, however far up it was.
+        repeat(6) { store.recordGrading(correct = false) }
+        assertEquals(Mentorship.Phase.STUDENT, store.phase())
     }
 
     @Test

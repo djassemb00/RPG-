@@ -459,6 +459,10 @@ class AgentEngine(
         // A lesson that has failed more often than it worked is not knowledge.
         val reliability = match.reliability
         if (reliability != null && reliability < 0.5) return null
+        // And a merely similar lesson is not enough to answer with. A plan learned for
+        // "send Ahmed a message" still names Ahmed; reusing it for Sara scores well and
+        // is simply wrong. Similar tasks are rehearsal material, not answers.
+        if (!Mentorship.safeToAnswer(match, task)) return null
 
         val phase = runCatching { pupil.phase() }.getOrDefault(Mentorship.Phase.STUDENT)
         val source = Mentorship.chooseSource(phase, hasMatch = true)
