@@ -1,0 +1,142 @@
+package ai.djb.agent.core
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Why a new build sometimes refuses to install over the old one.
+ *
+ * The cause is never the APK being "newer"; it is the two builds not being the same app.
+ * Android identifies an app by package name *and* signing certificate, and it compares
+ * versionCode to decide whether a download is an upgrade at all. Both were wrong here, and
+ * both failures look identical to a user: "uninstall the old version first".
+ *
+ * These tests read the real build files. A unit test that passed while the workflow quietly
+ * went back to `assembleDebug` would be worse than no test, so the check is on the files
+ * that decide the outcome.
+ */
+class AppIdentityTest {
+
+    /** Walk up from the test working directory until the repo root is found. */
+    private fun root(): File {
+        var dir: File? = File(".").absoluteFile
+        while (dir != null) {
+            if (File(dir, "app/build.gradle.kts").isFile) return dir
+            dir = dir.parentFile
+        }
+        throw IllegalStateException("repo root not found")
+    }
+
+    private fun gradle(): String = File(root(), "app/build.gradle.kts").readText()
+
+    private fun workflow(): String = File(root(), ".github/workflows/build.yml").readText()
+
+    /** Gradle source with `//` comments removed, so a comment cannot fail its own rule. */
+    private fun gradleCode(): String =
+        gradle().lineSequence()
+            .filterNot { it.trim().startsWith("//") }
+            .joinToString("\n")
+
+    @Test
+    fun `the debug and release builds are the same app`() {
+        // applicationIdSuffix = ".debug" makes the debug build a DIFFERENT package. Two
+        // icons, no upgrade path between them, and the installer is right to refuse.
+        assertFalse(
+            "a debug suffix splits the app in two; every build must share one package",
+            gradleCode().contains("applicationIdSuffix"),
+        )
+        assertTrue("the package name must still be declared", gradleCode().contains("applicationId = \"ai.djb.agent\""))
+    }
+
+    @Test
+    fun `both build types use the same stable signing key`() {
+        val text = gradle()
+        assertTrue("a sideload key must be defined", text.contains("signingConfigs"))
+        assertTrue(
+            "the release build must be signed with it",
+            text.contains("signingConfig = signingConfigs.getByName(\"sideload\")"),
+        )
+        // Two occurrences: one in release, one in debug. Fewer means a build type fell back
+        // to the default debug key, which is regenerated per machine.
+        val uses = Regex("signingConfig = signingConfigs.getByName\\(\"sideload\"\\)")
+            .findAll(text).count()
+        assertEquals("both build types must be signed the same way", 2, uses)
+    }
+
+    @Test
+    fun `the key is present and is the documented one`() {
+        val key = File(root(), "keystore/djb-sideload.p12")
+        assertTrue("the sideload keystore must be committed, or CI invents a new one", key.isFile)
+        assertTrue("and it must not be an empty placeholder", key.length() > 1000)
+
+        val readme = File(root(), "keystore/README.md").readText()
+        assertTrue(
+            "the fingerprint must be documented so a device can be checked against it",
+            readme.contains("SHA-256"),
+        )
+    }
+
+    @Test
+    fun `the version code is supplied, never hard-coded`() {
+        val text = gradle()
+        assertTrue(
+            "a fixed versionCode makes every download the same build to Android",
+            text.contains("System.getenv(\"VERSION_CODE\")"),
+        )
+        assertTrue(
+            "and the name must move too, or the owner cannot tell builds apart",
+            text.contains("System.getenv(\"VERSION_NAME\")"),
+        )
+    }
+
+    @Test
+    fun `CI stamps a version that always increases`() {
+        val text = workflow()
+        assertTrue("the workflow must set a version code", text.contains("VERSION_CODE=$CODE"))
+        // The run number is monotonic across every run; a hand-edited number is not, and a
+        // versionCode that goes backwards is the one failure Android cannot recover from.
+        assertTrue(
+            "the version must come from the run number, not a checked-in constant",
+            text.contains("CODE=\"\${{ github.run_number }}\""),
+        )
+    }
+
+    @Test
+    fun `CI publishes a signed release, not a debug build`() {
+        val text = workflow()
+        assertTrue(
+            "assembleDebug produces a throwaway signature; the published APK must be release",
+            text.contains("assembleRelease"),
+        )
+        assertFalse(
+            "the workflow must not build the debug variant any more",
+            text.contains("assembleDebug"),
+        )
+        assertFalse(
+            "and must not upload from the debug output directory",
+            text.contains("outputs/apk/debug"),
+        )
+    }
+
+    @Test
+    fun `CI verifies the signature and fails loudly if it changed`() {
+        val text = workflow()
+        // The invocation spans two lines ("$APKSIGNER" verify --print-certs "$APK"), so the
+        // check looks for the flag rather than assuming the call fits on one line.
+        assertTrue(
+            "a silent reversion to a debug key is exactly the bug this guards",
+            text.contains("--print-certs"),
+        )
+        assertTrue(
+            "the signature tool must actually be located",
+            text.contains("apksigner"),
+        )
+        assertTrue(
+            "and the documented fingerprint must be checked, not just printed",
+            text.contains("CE:A9:F0:4C:A6:8F:CD:D4:17:A2:E3:A2:2F:7C:35:49:C3:57:4E:CC:F2:49:01:EB:7F:E8:6A:9F:6B:39:1B:B6"),
+        )
+    }
+}

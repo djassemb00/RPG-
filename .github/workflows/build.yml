@@ -11,8 +11,8 @@ permissions:
   contents: write
 
 jobs:
-  build-debug-apk:
-    name: Build debug APK
+  build-apk:
+    name: Build signed APK
     runs-on: ubuntu-latest
 
     steps:
@@ -129,10 +129,29 @@ jobs:
           git commit -m "ci: unit test report [skip ci]" || true
           git push origin "HEAD:${GITHUB_REF_NAME}" || true
 
-      - name: Build debug APK
+      # A release build signed with the committed sideload key, not a debug build.
+      #
+      # The difference is not cosmetic. A debug APK is signed with a per-runner throwaway
+      # key, so every download was a *different app* by Android's rules — which is why the
+      # installer demanded an uninstall before upgrading. The remaining piece is versionCode:
+      # it must increase, or the installer correctly refuses to treat the download as an update.
+      - name: Stamp version
+        id: version
+        run: |
+          # Monotonic across every run, using the run number rather than a hand-edited
+          # number: nobody has to remember to bump it, and it can never go backwards.
+          CODE="${{ github.run_number }}"
+          NAME="0.3.${CODE}"
+          echo "VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=$NAME" >> "$GITHUB_ENV"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "building versionCode=$CODE versionName=$NAME"
+
+      - name: Build signed APK
         run: |
           set -o pipefail
-          gradle :app:assembleDebug --stacktrace --no-daemon 2>&1 | tee build-output.txt
+          gradle :app:assembleRelease --stacktrace --no-daemon 2>&1 | tee build-output.txt
 
       - name: Capture compiler errors
         if: failure()
@@ -166,11 +185,33 @@ jobs:
           git commit -m "ci: build diagnostics [skip ci]" || true
           git push origin "HEAD:${GITHUB_REF_NAME}" || true
 
+      # Proof, on every run, that the signature is the stable one. A silent reversion to a
+      # debug key would reintroduce the uninstall prompt, and the only way to notice is to
+      # print the certificate and compare it with the documented fingerprint.
+      - name: Verify signature
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          # Find apksigner rather than hard-coding a build-tools version that will age out.
+          APKSIGNER=$(ls "$ANDROID_SDK_ROOT"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner not found under $ANDROID_SDK_ROOT"
+            exit 1
+          fi
+          "$APKSIGNER" verify --print-certs "$APK" | tee signature.txt
+
+          EXPECTED="CE:A9:F0:4C:A6:8F:CD:D4:17:A2:E3:A2:2F:7C:35:49:C3:57:4E:CC:F2:49:01:EB:7F:E8:6A:9F:6B:39:1B:B6"
+          if ! grep -qi "$EXPECTED" signature.txt; then
+            echo "::error::APK is not signed with the sideload key — updates would demand an uninstall again."
+            cat signature.txt
+            exit 1
+          fi
+          echo "signature matches the documented sideload key"
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: djb-ai-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: djb-ai-apk
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
       - name: Publish APK to GitHub Release
@@ -178,15 +219,27 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          APK_PATH=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
+          APK_PATH=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
           echo "APK: $APK_PATH ($(du -h "$APK_PATH" | cut -f1))"
+          # The fixed tag stays: existing links keep working, and a download is always the
+          # newest build rather than a URL that changes every run.
           TAG="djb-ai-debug"
+          NOTES="Signed build — versionName ${VERSION_NAME}, versionCode ${VERSION_CODE}.
+
+          Install over the previous version: no uninstall needed. The APK is signed with the
+          same key as every build since this release, and Android identifies an app by
+          package name plus signing certificate.
+
+          If an older build is already installed, that one predates the fixed signature and
+          must be uninstalled once. After that, updates install in place."
+          gh release edit "$TAG" --title "djb ai — APK" 2>/dev/null || true
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK_PATH" --clobber
+            gh release edit "$TAG" --notes "$NOTES" 2>/dev/null || true
           else
             gh release create "$TAG" "$APK_PATH" \
               --target "${GITHUB_SHA}" \
-              --title "djb ai — debug APK" \
-              --notes "Debug build from ${GITHUB_SHA} (${GITHUB_REF_NAME}). Sideload only; not a production signed release." \
+              --title "djb ai — APK" \
+              --notes "$NOTES" \
               --prerelease
           fi
