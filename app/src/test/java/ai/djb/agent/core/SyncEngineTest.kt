@@ -57,14 +57,23 @@ class SyncEngineTest {
             }
 
             rev++
-            // org.json hands back an Iterator, which has no toList(); emptying the map then
-            // refilling it is the plain way to swap its contents on the test server.
-            val oldKeys = this.files.keys()
-            while (oldKeys.hasNext()) this.files.remove(oldKeys.next())
+            // Rebuilding into a fresh object, then swapping, avoids mutating the map while
+            // iterating its own keys — org.json throws ConcurrentModificationException there,
+            // which is what made two of these tests fail for the wrong reason.
+            val next = JSONObject()
             val newKeys = merged.keys()
             while (newKeys.hasNext()) {
                 val k = newKeys.next()
-                this.files.put(k, merged.get(k))
+                next.put(k, merged.get(k))
+            }
+            val staleKeys = this.files.keys()
+            val stale = ArrayList<String>()
+            while (staleKeys.hasNext()) stale.add(staleKeys.next())
+            stale.forEach { this.files.remove(it) }
+            val copyKeys = next.keys()
+            while (copyKeys.hasNext()) {
+                val k = copyKeys.next()
+                this.files.put(k, next.get(k))
             }
             history.add(rev to JSONObject(merged.toString()))
             return CloudBridge.PushResult.Ok(rev, merged.length())
@@ -152,7 +161,7 @@ class SyncEngineTest {
         assertEquals(
             "the lesson must arrive verbatim",
             1,
-            storeB.readObject("lessons.json").optJSONObject("items")?.length(),
+            storeB.readObject("lessons.json").optJSONArray("items")?.length(),
         )
     }
 
@@ -287,7 +296,7 @@ class SyncEngineTest {
         assertEquals(
             "a diary that duplicates itself on every sync is a broken diary",
             2,
-            store.readObject("soul_diary.json").optJSONObject("entries")?.length(),
+            store.readObject("soul_diary.json").optJSONArray("entries")?.length(),
         )
     }
 }

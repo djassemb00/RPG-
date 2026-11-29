@@ -65,6 +65,12 @@ class BackupCoverageTest {
         // restoring them onto another phone would point the safety valve at a build that
         // was never installed there.
         "selfupgrade.json",
+        // Sync bookkeeping, not learning. `sync_state.json` holds the last server revision
+        // this install saw; restoring it onto another phone would make that phone believe it
+        // had already read a revision it never saw, and its next push would be refused
+        // forever with no visible cause. `sync_device.json` names this device in the server's
+        // history — two phones sharing one name would make a conflict look like a bug.
+        "sync_state.json", "sync_device.json",
     )
 
     @Test
