@@ -1,27 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="ai.djb.agent.core.NightShiftTest" tests="23" skipped="0" failures="0" errors="0" timestamp="2026-11-29T07:12:01" hostname="runnervm3lb7s" time="0.028">
+<testsuite name="ai.djb.agent.core.NightShiftTest" tests="23" skipped="0" failures="0" errors="0" timestamp="2026-11-29T08:59:18" hostname="runnervm3lb7s" time="0.009">
   <properties/>
   <testcase name="a normal window excludes its end hour and includes its start" classname="ai.djb.agent.core.NightShiftTest" time="0.001"/>
-  <testcase name="no track record means propose only" classname="ai.djb.agent.core.NightShiftTest" time="0.007"/>
-  <testcase name="noon is outside the default window" classname="ai.djb.agent.core.NightShiftTest" time="0.001"/>
-  <testcase name="the shift cannot do device control, and says so" classname="ai.djb.agent.core.NightShiftTest" time="0.001"/>
-  <testcase name="twenty runs at eighty percent unlocks apply" classname="ai.djb.agent.core.NightShiftTest" time="0.007"/>
+  <testcase name="no track record means propose only" classname="ai.djb.agent.core.NightShiftTest" time="0.002"/>
+  <testcase name="noon is outside the default window" classname="ai.djb.agent.core.NightShiftTest" time="0.0"/>
+  <testcase name="the shift cannot do device control, and says so" classname="ai.djb.agent.core.NightShiftTest" time="0.0"/>
+  <testcase name="twenty runs at eighty percent unlocks apply" classname="ai.djb.agent.core.NightShiftTest" time="0.003"/>
   <testcase name="the OS declaring the device idle is accepted on its own" classname="ai.djb.agent.core.NightShiftTest" time="0.0"/>
-  <testcase name="nineteen perfect runs still only propose" classname="ai.djb.agent.core.NightShiftTest" time="0.001"/>
+  <testcase name="nineteen perfect runs still only propose" classname="ai.djb.agent.core.NightShiftTest" time="0.0"/>
   <testcase name="the mode decision never depends on the autonomy setting" classname="ai.djb.agent.core.NightShiftTest" time="0.0"/>
   <testcase name="a window that crosses midnight works" classname="ai.djb.agent.core.NightShiftTest" time="0.0"/>
   <testcase name="three in the morning is inside the default window" classname="ai.djb.agent.core.NightShiftTest" time="0.0"/>
   <testcase name="a low battery stops everything" classname="ai.djb.agent.core.NightShiftTest" time="0.0"/>
-  <testcase name="one shift per night is the rule" classname="ai.djb.agent.core.NightShiftTest" time="0.0"/>
-  <testcase name="nothing happens unless the owner turned it on" classname="ai.djb.agent.core.NightShiftTest" time="0.001"/>
+  <testcase name="one shift per night is the rule" classname="ai.djb.agent.core.NightShiftTest" time="0.001"/>
+  <testcase name="nothing happens unless the owner turned it on" classname="ai.djb.agent.core.NightShiftTest" time="0.0"/>
   <testcase name="the limits state that a failed build publishes nothing" classname="ai.djb.agent.core.NightShiftTest" time="0.0"/>
   <testcase name="minutes are normalised so a day rollover cannot break the window" classname="ai.djb.agent.core.NightShiftTest" time="0.0"/>
-  <testcase name="the session cap stops the shift" classname="ai.djb.agent.core.NightShiftTest" time="0.0"/>
+  <testcase name="the session cap stops the shift" classname="ai.djb.agent.core.NightShiftTest" time="0.001"/>
   <testcase name="a strong count with a weak rate still only proposes" classname="ai.djb.agent.core.NightShiftTest" time="0.001"/>
   <testcase name="not charging means no night shift" classname="ai.djb.agent.core.NightShiftTest" time="0.0"/>
-  <testcase name="fifteen minutes of disuse is the threshold, and fourteen is not" classname="ai.djb.agent.core.NightShiftTest" time="0.007"/>
+  <testcase name="fifteen minutes of disuse is the threshold, and fourteen is not" classname="ai.djb.agent.core.NightShiftTest" time="0.0"/>
   <testcase name="one minute below the cap still runs" classname="ai.djb.agent.core.NightShiftTest" time="0.0"/>
-  <testcase name="a lit screen blocks the shift even at 3am" classname="ai.djb.agent.core.NightShiftTest" time="0.001"/>
+  <testcase name="a lit screen blocks the shift even at 3am" classname="ai.djb.agent.core.NightShiftTest" time="0.0"/>
   <testcase name="the consent text discloses idle time, session cap and the earned threshold" classname="ai.djb.agent.core.NightShiftTest" time="0.0"/>
   <testcase name="the battery floor is inclusive" classname="ai.djb.agent.core.NightShiftTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>

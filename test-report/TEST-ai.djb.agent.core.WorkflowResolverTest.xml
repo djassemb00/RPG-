@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="ai.djb.agent.core.WorkflowResolverTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-11-29T07:12:04" hostname="runnervm3lb7s" time="0.016">
+<testsuite name="ai.djb.agent.core.WorkflowResolverTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-11-29T08:59:20" hostname="runnervm3lb7s" time="0.02">
   <properties/>
   <testcase name="an empty configuration never resolves to an arbitrary workflow" classname="ai.djb.agent.core.WorkflowResolverTest" time="0.001"/>
   <testcase name="the diagnosis states the rule that actually caused the failure" classname="ai.djb.agent.core.WorkflowResolverTest" time="0.001"/>
-  <testcase name="malformed json yields an empty list rather than throwing" classname="ai.djb.agent.core.WorkflowResolverTest" time="0.001"/>
+  <testcase name="malformed json yields an empty list rather than throwing" classname="ai.djb.agent.core.WorkflowResolverTest" time="0.0"/>
   <testcase name="the api payload is parsed without losing ids" classname="ai.djb.agent.core.WorkflowResolverTest" time="0.0"/>
   <testcase name="matching is case insensitive, because users type freely" classname="ai.djb.agent.core.WorkflowResolverTest" time="0.001"/>
-  <testcase name="a disabled workflow is distinguished from a missing one" classname="ai.djb.agent.core.WorkflowResolverTest" time="0.003"/>
+  <testcase name="a disabled workflow is distinguished from a missing one" classname="ai.djb.agent.core.WorkflowResolverTest" time="0.0"/>
   <testcase name="a stale display name does not send the dispatch to the wrong workflow" classname="ai.djb.agent.core.WorkflowResolverTest" time="0.0"/>
-  <testcase name="a bare filename resolves to the registered workflow" classname="ai.djb.agent.core.WorkflowResolverTest" time="0.003"/>
+  <testcase name="a bare filename resolves to the registered workflow" classname="ai.djb.agent.core.WorkflowResolverTest" time="0.009"/>
   <testcase name="an explicit numeric id is used directly" classname="ai.djb.agent.core.WorkflowResolverTest" time="0.0"/>
-  <testcase name="as a last resort the single self-build workflow is found by name" classname="ai.djb.agent.core.WorkflowResolverTest" time="0.0"/>
+  <testcase name="as a last resort the single self-build workflow is found by name" classname="ai.djb.agent.core.WorkflowResolverTest" time="0.001"/>
   <testcase name="paths match even when the configured value includes the directory" classname="ai.djb.agent.core.WorkflowResolverTest" time="0.0"/>
   <testcase name="a missing workflow reports what does exist" classname="ai.djb.agent.core.WorkflowResolverTest" time="0.0"/>
-  <testcase name="the fallback refuses when several workflows could match" classname="ai.djb.agent.core.WorkflowResolverTest" time="0.004"/>
+  <testcase name="the fallback refuses when several workflows could match" classname="ai.djb.agent.core.WorkflowResolverTest" time="0.006"/>
   <testcase name="the diagnosis names the workflows that are registered" classname="ai.djb.agent.core.WorkflowResolverTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
