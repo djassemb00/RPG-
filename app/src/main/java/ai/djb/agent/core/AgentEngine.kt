@@ -509,23 +509,27 @@ class AgentEngine(
      */
     private suspend fun localAnswer(task: String): String? {
         if (!settings.localModelEnabled) return null
-        if (!app.localRuntime.available()) return null
+        // The engine belongs to the Application, not to this class: one runtime per process,
+        // so a second engine is never loaded beside the first and doubling the memory.
+        val runtime = runCatching { ai.djb.agent.AgentApp.get(app).localRuntime }.getOrNull()
+            ?: return null
+        if (!runtime.available()) return null
 
-        val model = app.localRuntime.loaded() ?: return null
+        val model = runtime.loaded() ?: return null
         val match = allLessonMatch(task) ?: return null
         val phase = runCatching { pupil.phase() }.getOrDefault(Mentorship.Phase.STUDENT)
         val mayAnswer = LocalModel.shouldAnswerLocally(
             enabled = settings.localModelEnabled,
             modelReady = true,
             phase = phase,
-            hasMatch = LocalModel.safeToAnswer(match, task),
+            hasMatch = Mentorship.safeToAnswer(match, task),
         )
         if (!mayAnswer) return null
 
         // Generation takes seconds. This is already a suspend context, so it yields properly
         // instead of pinning a thread while the owner waits.
         val answer = runCatching {
-            app.localRuntime.generate(promptFor(task, match), maxTokens = 300).getOrNull()
+            runtime.generate(promptFor(task, match), maxTokens = 300).getOrNull()
         }.getOrNull()?.takeIf { it.isNotBlank() }
 
         // A model that loads but produces nothing is a bug, not a fallback: log it, then let
