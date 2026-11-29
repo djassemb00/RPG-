@@ -58,9 +58,9 @@ android {
                 if (local.exists()) {
                     storeFile = local
                     storeType = "PKCS12"
-                    storePassword = "djb-sideload"
+                    storePassword = "djbpass"
                     keyAlias = "djb"
-                    keyPassword = "djb-sideload"
+                    keyPassword = "djbpass"
                 }
             }
         }

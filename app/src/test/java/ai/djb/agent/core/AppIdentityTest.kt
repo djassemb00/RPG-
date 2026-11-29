@@ -80,6 +80,40 @@ class AppIdentityTest {
     }
 
     @Test
+    fun `the keystore password in gradle is the one the keystore actually opens with`() {
+        // This cost a CI run: the .p12 was created with one password and build.gradle named
+        // another, so signing failed with "keystore password was incorrect" two minutes into
+        // the build. The keystore is committed, so its password is knowable here — checking
+        // it in a test is cheaper than checking it in CI.
+        val text = gradleCode()
+        val declared = Regex("""storePassword = "([^"]*)"""")
+            .findAll(text)
+            .map { it.groupValues[1] }
+            // The env-var form resolves to empty in a plain JVM test; skip it.
+            .filter { it.isNotBlank() }
+            .toList()
+        assertTrue("a local keystore password must be declared", declared.isNotEmpty())
+
+        val key = File(root(), "keystore/djb-sideload.p12")
+        assertTrue(key.isFile)
+
+        try {
+            val store = java.security.KeyStore.getInstance("PKCS12")
+            key.inputStream().use { store.load(it, declared.first().toCharArray()) }
+            assertNotNull(
+                "the alias named in gradle must exist in the keystore",
+                store.getKey("djb", declared.first().toCharArray()),
+            )
+        } catch (e: java.io.IOException) {
+            throw AssertionError(
+                "the keystore does not open with the password declared in build.gradle " +
+                    "(${declared.first()}). Signing would fail with 'keystore password was " +
+                    "incorrect'. Details: ${e.message}"
+            )
+        }
+    }
+
+    @Test
     fun `the version code is supplied, never hard-coded`() {
         val text = gradle()
         assertTrue(
