@@ -2,6 +2,7 @@ package ai.djb.agent.core
 
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -174,6 +175,71 @@ class SyncContractTest {
         )
         assertTrue(adapter.contains("cloud.pullState(space)"))
         assertTrue(adapter.contains("cloud.pushState(space, baseRev, device, files)"))
+    }
+
+    /**
+     * The same failure twice in one project deserves a rule.
+     *
+     * `STATE_FILES` was declared and never read, so fourteen files were missing from every
+     * backup. Then, while building sync, I wrote `at` into `sync_state.json` and never read
+     * it either — the screen could not answer "when did it last work?", which is the only
+     * question that separates a working automatic feature from a stopped one.
+     *
+     * So: every setting this feature adds must be read by something that acts on it.
+     */
+    @Test
+    fun `every sync setting is actually read by an actor, not merely declared`() {
+        val settings = text("app/src/main/java/ai/djb/agent/core/SettingsStore.kt")
+        val vm = text("app/src/main/java/ai/djb/agent/ui/AgentViewModel.kt")
+        val app = text("app/src/main/java/ai/djb/agent/AgentApp.kt")
+        val scheduler = text("app/src/main/java/ai/djb/agent/services/TaskScheduler.kt")
+        val screen = text("app/src/main/java/ai/djb/agent/ui/CloudScreen.kt")
+        val everywhere = settings + vm + app + scheduler + screen
+
+        listOf("autoSync", "lastSyncAt").forEach { name ->
+            assertTrue("$name must be declared", settings.contains(name))
+            val uses = Regex("\\b$name\\b").findAll(everywhere).count()
+            assertTrue(
+                "$name is declared but nothing acts on it — a setting nobody reads is the " +
+                    "defect this project has already paid for twice",
+                uses >= 3,
+            )
+        }
+
+        // Specifically: the last-sync time must reach the screen, or the user cannot tell
+        // a stopped sync from a working one.
+        assertTrue(
+            "the screen must display when sync last succeeded",
+            screen.contains("lastSyncAt"),
+        )
+        assertTrue(
+            "the toggle must cancel the scheduled work, not just store a boolean",
+            vm.contains("scheduleSync(app, enabled)"),
+        )
+    }
+
+    @Test
+    fun `a build provided endpoint means the feature works without configuration`() {
+        val gradle = text("app/build.gradle.kts")
+        assertTrue(
+            "the endpoint must be injectable at build time, or 'automatic' requires setup",
+            gradle.contains("SYNC_URL") && gradle.contains("SYNC_TOKEN"),
+        )
+        val settings = text("app/src/main/java/ai/djb/agent/core/SettingsStore.kt")
+        assertTrue(
+            "the setting must fall back to the built-in value",
+            settings.contains("ifBlank { BuildDefaults.SYNC_URL }"),
+        )
+        assertTrue(
+            "and the same for the token",
+            settings.contains("ifBlank { BuildDefaults.SYNC_TOKEN }"),
+        )
+        // A secret committed to a public repository is a leaked secret; the default must be
+        // empty and supplied by the build, never hard-coded here.
+        assertFalse(
+            "no token literal may live in the source: a secret in a public repo is leaked",
+            Regex("sb_secret_[A-Za-z0-9]{10,}|djb-[a-z0-9-]{20,}").containsMatchIn(settings),
+        )
     }
 
     @Test

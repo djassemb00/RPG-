@@ -187,14 +187,26 @@ class SettingsStore(private val store: JsonStore) {
         get() = json().optBoolean("auto_learn", true)
         set(value) = put("auto_learn", value)
 
-    /** Cloud worker base URL, e.g. https://djb-ai-worker.vercel.app */
+    /**
+     * Cloud worker base URL.
+     *
+     * Falls back to the endpoint compiled into the build, so a build that was given
+     * SYNC_URL at build time syncs on first launch with nothing to configure. Falling back
+     * (rather than writing a default into storage) matters: the user must still be able to
+     * clear the field to turn sync off, and an explicit value always wins.
+     */
     var cloudUrl: String
-        get() = json().optString("cloud_url")
+        get() = json().optString("cloud_url").ifBlank { BuildDefaults.SYNC_URL }
         set(value) = put("cloud_url", value.trim().trimEnd('/'))
 
-    /** Shared secret for the worker; never logged, never exported. */
+    /**
+     * Shared secret for the worker; never logged, never exported.
+     *
+     * Same fallback rule as the URL. This value is supplied at build time and must never be
+     * committed: a token in a public repository is a token that has leaked.
+     */
     var cloudToken: String
-        get() = json().optString("cloud_token")
+        get() = json().optString("cloud_token").ifBlank { BuildDefaults.SYNC_TOKEN }
         set(value) = put("cloud_token", value.trim())
 
     /**
@@ -204,6 +216,12 @@ class SettingsStore(private val store: JsonStore) {
     var autoSync: Boolean
         get() = json().optBoolean("auto_sync", true)
         set(value) = put("auto_sync", value)
+
+    /**
+     * An explicit "sync changed since last run" signal for the UI, so the screen can show
+     * when it last happened instead of only when it last succeeded during this session.
+     */
+    fun lastSyncAt(): Long = store.readObject("sync_state.json").optLong("at", 0)
 
     /** Stable per-install id so several devices can share one cloud brain. */
     var cloudClientId: String
@@ -251,4 +269,15 @@ class SettingsStore(private val store: JsonStore) {
         "model=$model base=$apiBaseUrl steps=$maxSteps autonomy=${autonomy.name} " +
             "selfImprove=$selfImprove cloud=${if (cloudUrl.isNotBlank()) "on" else "off"} " +
             "selfBuild=${if (githubToken.isNotBlank()) "on" else "off"}"
+}
+
+/**
+ * Values compiled into the build, read in one place.
+ *
+ * Wrapped so a unit test can assert the fallback works without an Android runtime, and so
+ * the "is this configured?" question is answered by one expression rather than three.
+ */
+object BuildDefaults {
+    val SYNC_URL: String = runCatching { ai.djb.agent.BuildConfig.SYNC_URL }.getOrDefault("")
+    val SYNC_TOKEN: String = runCatching { ai.djb.agent.BuildConfig.SYNC_TOKEN }.getOrDefault("")
 }

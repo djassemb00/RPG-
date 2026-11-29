@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -42,6 +43,7 @@ fun CloudScreen(
     onSave: (String, String, String) -> Unit,
     onProbe: () -> Unit,
     onPush: () -> Unit,
+    onToggleAutoSync: (Boolean) -> Unit,
     onSaveGitHub: (String, String, String) -> Unit,
 ) {
     var url by remember(state.url) { mutableStateOf(state.url) }
@@ -130,6 +132,49 @@ fun CloudScreen(
                     enabled = !state.busy && state.url.isNotBlank(),
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("زامن الآن (دفع + استقبال)") }
+            }
+
+            // A sync that only reports itself while you are watching is indistinguishable
+            // from a sync that stopped working. The screen must answer "when did it last
+            // succeed?" without the user opening the log.
+            item {
+                Card {
+                    Column(Modifier.padding(14.dp)) {
+                        Text("حالة المزامنة", style = MaterialTheme.typography.labelLarge)
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            when {
+                                !state.autoSync -> "المزامنة التلقائية متوقفة."
+                                state.url.isBlank() ->
+                                    "لا رابط مزامنة. أدخل الرابط والرمز بالأسفل، أو استخدم نسخة أُدخل فيها الرابط."
+                                state.lastSyncAt == 0L -> "لم تُنجَز مزامنة بعد."
+                                else -> "آخر مزامنة ناجحة: " +
+                                    java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US)
+                                        .format(java.util.Date(state.lastSyncAt)) +
+                                    (if (state.revision > 0) " (نسخة ${state.revision})" else "")
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        if (state.builtIn) {
+                            Text(
+                                "الرابط مبني داخل هذه النسخة.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Text("مزامنة تلقائية كل 6 ساعات", style = MaterialTheme.typography.bodySmall)
+                    Switch(checked = state.autoSync, onCheckedChange = { onToggleAutoSync(it) })
+                }
             }
 
             if (state.message != null) {
@@ -221,4 +266,10 @@ data class CloudViewState(
     val status: String = "",
     val busy: Boolean = false,
     val message: String? = null,
+    /** When the last successful sync happened, and whether auto-sync is armed. */
+    val lastSyncAt: Long = 0L,
+    val autoSync: Boolean = true,
+    val revision: Int = 0,
+    /** True when the endpoint came from the build, so the screen can say so honestly. */
+    val builtIn: Boolean = false,
 )

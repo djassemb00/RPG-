@@ -98,6 +98,16 @@ android {
         buildConfig = true
     }
 
+    // The sync endpoint is part of the product, not a setting the user must discover. These
+    // defaults ship empty on purpose: a token committed to a public repository is a leaked
+    // token, which is exactly the mistake this comment exists to prevent. Supply them at
+    // build time (CI already passes VERSION_CODE/VERSION_NAME the same way) and the app
+    // syncs on first launch with nothing to configure.
+    defaultConfig {
+        buildConfigField("String", "SYNC_URL", "\"${System.getenv("SYNC_URL") ?: ""}\"")
+        buildConfigField("String", "SYNC_TOKEN", "\"${System.getenv("SYNC_TOKEN") ?: ""}\"")
+    }
+
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }

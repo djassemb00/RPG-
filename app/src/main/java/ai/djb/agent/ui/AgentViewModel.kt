@@ -210,6 +210,11 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
                 githubToken = s.githubToken,
                 githubRepo = s.githubRepo,
                 githubBranch = s.githubBranch,
+                lastSyncAt = s.lastSyncAt(),
+                autoSync = s.autoSync,
+                revision = ai.djb.agent.core.SyncEngine(app.store, s, app.cloud).lastRev(),
+                builtIn = s.cloudUrl.isNotBlank() &&
+                    s.cloudUrl == ai.djb.agent.core.BuildDefaults.SYNC_URL,
             ),
             cloudConfigured = s.cloudUrl.isNotBlank() && s.cloudToken.isNotBlank(),
             soulBorn = app.soul.identity() != null,
@@ -1114,9 +1119,29 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
                 cloud = _state.value.cloud.copy(
                     busy = false,
                     message = report.message,
+                    // Refresh the two facts the screen shows. Without this the card would
+                    // keep saying "never synced" after a successful sync, which is the
+                    // precise kind of stale reassurance this app keeps having to fix.
+                    lastSyncAt = app.settings.lastSyncAt(),
+                    revision = report.rev,
                 )
             )
         }
+    }
+
+    /**
+     * Turning automatic sync off must cancel the scheduled work, not merely be remembered:
+     * a switch that changes a boolean nobody reads is the same defect as a constant.
+     */
+    fun toggleAutoSync(enabled: Boolean) {
+        app.settings.autoSync = enabled
+        runCatching { ai.djb.agent.services.TaskScheduler.scheduleSync(app, enabled) }
+        _state.value = _state.value.copy(
+            cloud = _state.value.cloud.copy(
+                autoSync = enabled,
+                message = if (enabled) "المزامنة التلقائية مفعّلة." else "المزامنة التلقائية متوقفة.",
+            )
+        )
     }
 
     fun refreshLearning() {

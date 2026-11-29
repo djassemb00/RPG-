@@ -149,6 +149,14 @@ jobs:
           echo "building versionCode=$CODE versionName=$NAME"
 
       - name: Build signed APK
+        # Optional: compile a sync endpoint in so a fresh install works with nothing to set up.
+        # Empty by default — secrets.SYNC_URL / SYNC_TOKEN are not configured for this repo,
+        # and a token written literally in this file would be published to everyone who can
+        # read it. When the owner adds them under Settings → Secrets, the next build ships a
+        # working endpoint with no code change.
+        env:
+          SYNC_URL: ${{ secrets.SYNC_URL }}
+          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
         run: |
           set -o pipefail
           gradle :app:assembleRelease --stacktrace --no-daemon 2>&1 | tee build-output.txt

@@ -299,4 +299,42 @@ class SyncEngineTest {
             store.readObject("soul_diary.json").optJSONArray("entries")?.length(),
         )
     }
+
+    /**
+     * "Automatic" must mean automatic. If the endpoint can only arrive by the user typing
+     * it, then a user who never opens the cloud screen gets no backup at all — and the app
+     * will have said, in the README, that it syncs every six hours.
+     */
+    @Test
+    fun `an explicit setting wins over the built-in endpoint`() {
+        val (store, settings, _) = phone()
+        settings.cloudUrl = "https://example.test/functions/v1/djb"
+        settings.cloudToken = "explicit-token"
+
+        assertEquals("https://example.test/functions/v1/djb", settings.cloudUrl)
+        assertEquals("explicit-token", settings.cloudToken)
+    }
+
+    @Test
+    fun `clearing the field falls back instead of leaving the app unconfigured by accident`() {
+        val (_, settings, _) = phone()
+        settings.cloudUrl = "https://example.test/x"
+        settings.cloudUrl = ""
+        // The fallback is the build value, which is empty in a test build — the point is that
+        // the getter does not return the cleared string, it falls through to the default.
+        assertEquals(ai.djb.agent.core.BuildDefaults.SYNC_URL, settings.cloudUrl)
+    }
+
+    @Test
+    fun `the last sync time survives a restart, so the screen can answer when`() {
+        val server = FakeServer()
+        val (store, settings, dir) = phone()
+        store.writeObject("skills.json", JSONObject().put("s", 1))
+        engine(store, settings, server).sync()
+
+        // A new store over the same directory == a restarted app.
+        val reopened = JsonStore(dir)
+        val at = SettingsStore(reopened).lastSyncAt()
+        assertTrue("a restart must not erase the evidence of the last sync", at > 0)
+    }
 }
