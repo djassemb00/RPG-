@@ -1,3 +1,6 @@
+import java.io.File as JFile
+import java.util.Base64 as JBase64
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -40,8 +43,10 @@ android {
             val base64 = System.getenv("DJB_KEYSTORE_BASE64")
             if (!base64.isNullOrBlank()) {
                 // CI path: decoded to a temporary file outside the workspace.
-                val file = java.io.File(System.getProperty("java.io.tmpdir"), "djb-sideload.p12")
-                file.writeBytes(java.util.Base64.getDecoder().decode(base64))
+                // Aliased imports above, not `java.io.File`: inside an android {} block the
+                // bare name `java` resolves to Gradle's java extension, not the JDK package.
+                val file = JFile(System.getProperty("java.io.tmpdir"), "djb-sideload.p12")
+                file.writeBytes(JBase64.getDecoder().decode(base64))
                 storeFile = file
                 storeType = "PKCS12"
                 storePassword = System.getenv("DJB_KEYSTORE_PASSWORD") ?: ""
