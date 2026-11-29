@@ -256,17 +256,31 @@ jobs:
         run: |
           APK_PATH=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
           echo "APK: $APK_PATH ($(du -h "$APK_PATH" | cut -f1))"
+
+          # The fingerprint of the file itself, published with the download. Without it the
+          # only way to answer "did I get the right APK, or a stale one from an old link?"
+          # is to install and see — which is exactly the check that was failing.
+          APK_SHA=$(sha256sum "$APK_PATH" | cut -d' ' -f1)
+          APK_SIZE=$(stat -c%s "$APK_PATH")
+          echo "apk sha256: $APK_SHA ($APK_SIZE bytes)"
           # The fixed tag stays: existing links keep working, and a download is always the
           # newest build rather than a URL that changes every run.
           TAG="djb-ai-debug"
-          NOTES="Signed build — versionName ${VERSION_NAME}, versionCode ${VERSION_CODE}.
+          NOTES="Signed build — versionName ${VERSION_NAME}, versionCode ${VERSION_CODE}
+          Package: ai.djb.agent
+          Signing certificate SHA-256: cea9f04ca68fcdd417a2e3a22f7c3549c3574eccf24901eb7fe86a9f6b391bb6
+          APK SHA-256: ${APK_SHA}
+          Size: ${APK_SIZE} bytes
 
-          Install over the previous version: no uninstall needed. The APK is signed with the
-          same key as every build since this release, and Android identifies an app by
-          package name plus signing certificate.
+          Verify the downloaded file before installing:
+            sha256sum app-release.apk
 
-          If an older build is already installed, that one predates the fixed signature and
-          must be uninstalled once. After that, updates install in place."
+          Install over the previous version: no uninstall needed, because every build is
+          signed with the same key. Android identifies an app by package name plus signing
+          certificate.
+
+          If an older build is installed, it predates the fixed signature and must be
+          uninstalled once — Android cannot replace an app signed by a different key."
           gh release edit "$TAG" --title "djb ai — APK" 2>/dev/null || true
           # The old debug APK is actively harmful: its URL is what people already have
           # bookmarked, and installing it re-splits the app identity. Remove it so the only
