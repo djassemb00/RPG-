@@ -69,6 +69,10 @@ class CapabilityAuditTest {
                 backgroundEnabled = true, backgroundRunning = true,
                 // Even then the night shift is only ever PARTIAL: a build must be installed.
                 nightShiftEnabled = true, nightShiftMode = NightShift.Mode.APPLY,
+                // The local model needs weights nobody has trained yet, so a phone with
+                // every *setting* configured is still blocked on it. That is the correct
+                // reading, not a gap in the test: this capability is not a switch.
+                localModelChosen = true, localModelVerified = true, localEngineInstalled = true,
             )
         )
         val blocked = list.filter { it.status == CapabilityAudit.Status.BLOCKED }
