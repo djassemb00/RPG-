@@ -268,7 +268,13 @@ class SyncContractTest {
     @Test
     fun `rollback cannot silently delete newer learning`() {
         val engine = text("app/src/main/java/ai/djb/agent/core/SyncEngine.kt")
-        val restore = engine.substring(engine.indexOf("fun restore(rev: Int)"), engine.indexOf("fun revisions()").coerceAtLeast(0))
+        // `revisions()` is declared before `restore()` in the file, so a substring bounded by
+        // both would have its ends reversed. Bound it by the next declaration instead.
+        val from = engine.indexOf("fun restore(rev: Int)")
+        val to = engine.indexOf("private fun device()", from).let {
+            if (it > from) it else engine.length
+        }
+        val restore = engine.substring(from, to)
 
         assertTrue(
             "a rollback must merge with the preferred side flipped, or it does nothing to " +

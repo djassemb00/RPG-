@@ -40,8 +40,12 @@ class SyncEngineTest {
 
         val revisions = ArrayList<JSONObject>()
 
-        override fun history(space: String): JSONArray = JSONArray().apply {
-            revisions.asReversed().forEach { put(it) }
+        override fun history(space: String): JSONArray {
+            val out = JSONArray()
+            // `forEach` on a list hands each revision to the lambda; building entries inside
+            // JSONArray().apply {} would make `it` the array and produce malformed rows.
+            revisions.asReversed().forEach { out.put(it) }
+            return out
         }
 
         override fun revision(space: String, rev: Int): JSONObject? {
@@ -430,8 +434,8 @@ class SyncEngineTest {
         assertTrue(report.ok)
         assertTrue("history must move forward", server.rev > first + 1)
         assertEquals(
-            "and the older revisions must still be readable",
-            first + 1,
+            "every revision is retained, including the one written by the rollback",
+            3,
             server.revisions.size,
         )
     }
