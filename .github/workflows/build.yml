@@ -197,15 +197,27 @@ jobs:
             echo "::error::apksigner not found under $ANDROID_SDK_ROOT"
             exit 1
           fi
-          "$APKSIGNER" verify --print-certs "$APK" | tee signature.txt
+          # 2>&1 on purpose: depending on the build-tools version, apksigner writes the
+          # certificate block to stderr, and a check that greps an empty file fails on a
+          # correctly signed APK.
+          "$APKSIGNER" verify --print-certs "$APK" 2>&1 | tee signature.txt
 
+          # Whitespace-insensitive comparison. A certificate colon-separated fingerprint is
+          # printed over several lines or reformatted between build-tools versions, and an
+          # exact string match then fails on a perfectly correct signature — a check that
+          # cries wolf is worse than no check, because it gets disabled.
+          ACTUAL=$(tr -d '\n' < signature.txt | tr 'A-F' 'a-f')
           EXPECTED="CE:A9:F0:4C:A6:8F:CD:D4:17:A2:E3:A2:2F:7C:35:49:C3:57:4E:CC:F2:49:01:EB:7F:E8:6A:9F:6B:39:1B:B6"
-          if ! grep -qi "$EXPECTED" signature.txt; then
+          WANT=$(echo "$EXPECTED" | tr 'A-F' 'a-f')
+
+          if ! echo "$ACTUAL" | tr -d ' \t' | grep -q "$WANT"; then
             echo "::error::APK is not signed with the sideload key — updates would demand an uninstall again."
             cat signature.txt
+            echo "expected: $WANT"
             exit 1
           fi
           echo "signature matches the documented sideload key"
+          grep -i "certificate" signature.txt || true
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
