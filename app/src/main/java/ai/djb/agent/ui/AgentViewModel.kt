@@ -88,6 +88,12 @@ data class UiState(
     val backgroundService: Boolean = false,
     /** Nightly self-development. Off by default, and APPLY must be earned. */
     val nightShift: Boolean = false,
+    /** Let the pupil answer from what it learned instead of always calling a provider. */
+    val pupilEnabled: Boolean = true,
+    /** Let the provider grade solo answers — the only source of the evidence it earns. */
+    val pupilReview: Boolean = true,
+    /** A readable status of the ladder, recomputed from disk on every refresh. */
+    val pupilReport: String = "",
     val autoLearn: Boolean = true,
     val cloudConfigured: Boolean = false,
     val soulBorn: Boolean = false,
@@ -164,6 +170,12 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
             speakReplies = s.speakReplies,
             backgroundService = s.backgroundService,
             nightShift = s.nightShift,
+            pupilEnabled = s.pupilEnabled,
+            pupilReview = s.pupilReview,
+            pupilReport = runCatching {
+                val pupil = ai.djb.agent.core.PupilStore(app.store)
+                ai.djb.agent.core.Mentorship.report(pupil.phase(), pupil.progress())
+            }.getOrDefault(""),
             autoLearn = s.autoLearn,
             cloud = _state.value.cloud.copy(
                 url = s.cloudUrl,
@@ -291,6 +303,39 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
         } else {
             noteVoice("أُوقفت النوبة الليلية.")
         }
+        refreshSettings()
+    }
+
+    /**
+     * Turns the pupil on or off.
+     *
+     * Says what will actually change rather than "saved": off means every task waits on a
+     * provider again, and that is a cost the owner should hear about at the moment of the
+     * switch, not discover from a bill.
+     */
+    fun setPupilEnabled(enabled: Boolean) {
+        app.settings.pupilEnabled = enabled
+        noteVoice(
+            if (enabled) "فعّلت التلميذ: سأجيب عمّا تعلّمته دون استدعاء مزوّد عند وجود درس مطابق."
+            else "أوقفت التلميذ: كل مهمة ستعود إلى المزوّد، ولن أتعلّم من إجاباته."
+        )
+        refreshSettings()
+    }
+
+    /** Turns supervisor review on or off, and is honest that off freezes the ladder. */
+    fun setPupilReview(enabled: Boolean) {
+        app.settings.pupilReview = enabled
+        noteVoice(
+            if (enabled) "المراجعة مفعّلة: المزوّد يصحّح إجاباتي وحدي، ومنها أستحق الاستقلال."
+            else "أوقفت المراجعة: سأجيب كما تعلّمت، لكن لا شيء سيُقيَّم، فلن أرتقي ولن أُخفَّض."
+        )
+        refreshSettings()
+    }
+
+    /** Forgets every lesson and returns to the first rung. Irreversible by design. */
+    fun resetPupil() {
+        runCatching { ai.djb.agent.core.PupilStore(app.store).reset() }
+        noteVoice("نسيت كل الدروس وعدت إلى أول درجة.")
         refreshSettings()
     }
 

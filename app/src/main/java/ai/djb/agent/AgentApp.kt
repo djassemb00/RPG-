@@ -190,6 +190,9 @@ class AgentApp : Application() {
                     } else {
                         null
                     },
+                    pupilEnabled = settings.pupilEnabled,
+                    pupilPhase = pupilStore.phase(),
+                    pupilLessons = pupilStore.lessons().size,
                 )
             )
         }
@@ -225,6 +228,15 @@ class AgentApp : Application() {
         // Re-arm anything scheduled; cheap and idempotent.
         runCatching { ai.djb.agent.services.TaskScheduler.scheduleAll(this) }
     }
+
+    /**
+     * What the pupil learned, read from disk on demand.
+     *
+     * Not cached: the ladder moves while the app runs, and a stale audit would report a
+     * phase the user already left.
+     */
+    private val pupilStore: ai.djb.agent.core.PupilStore
+        get() = ai.djb.agent.core.PupilStore(store)
 
     /** Aggregate run metrics, for the night shift's autonomy decision. */
     fun metricsSummary(): ai.djb.agent.core.RunMetrics.Summary =

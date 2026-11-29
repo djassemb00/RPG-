@@ -43,6 +43,7 @@ object CapabilityAudit {
         VOICE("الصوت: سماع وقراءة"),
         BACKGROUND("الخلفية: عمل والمحادثة مغلقة"),
         NIGHT_SHIFT("النوبة الليلية: تطوير ذاتي بلا مراقبة"),
+        MENTORSHIP("التعلّم من المزوّد: تلميذ ثم مستقل ثم ناضج"),
     }
 
     enum class Status { LIVE, PARTIAL, BLOCKED }
@@ -72,6 +73,10 @@ object CapabilityAudit {
         val nightShiftEnabled: Boolean = false,
         /** Null when the shift is off; PROPOSE/APPLY when it is on. */
         val nightShiftMode: NightShift.Mode? = null,
+        val pupilEnabled: Boolean = false,
+        /** The rung the pupil has actually reached. */
+        val pupilPhase: Mentorship.Phase = Mentorship.Phase.STUDENT,
+        val pupilLessons: Int = 0,
     )
 
     data class Capability(
@@ -126,6 +131,35 @@ object CapabilityAudit {
     }
 
     /**
+     * The mentorship ladder.
+     *
+     * Only INDEPENDENT and MATURE can read as live, and even then the wording says
+     * "what it learned" rather than "everything" — independence here is per-task, and a
+     * claim of general independence would be false.
+     */
+    private fun mentorship(f: Facts): Capability = when {
+        !f.pupilEnabled -> Capability(
+            Name.MENTORSHIP, Status.BLOCKED,
+            missing = "مطفأ: كل مهمة تذهب إلى المزوّد، ولا أتعلّم من إجاباته.",
+        )
+        f.pupilLessons == 0 -> Capability(
+            Name.MENTORSHIP, Status.PARTIAL,
+            works = "جاهز للتعلّم: كل مهمة أنجزها المزوّد تصبح درسًا",
+            missing = "لا دروس بعد. نفّذ مهمة واحدة وسأبدأ من عندها.",
+        )
+        f.pupilPhase == Mentorship.Phase.MATURE || f.pupilPhase == Mentorship.Phase.INDEPENDENT ->
+            Capability(
+                Name.MENTORSHIP, Status.LIVE,
+                works = "أجيب وحدي عمّا تعلّمته (${f.pupilLessons} درسًا) والمزوّد يراجع عيّنة",
+            )
+        else -> Capability(
+            Name.MENTORSHIP, Status.PARTIAL,
+            works = "${f.pupilLessons} درسًا محفوظة، والمرحلة: ${Mentorship.phaseLabel(f.pupilPhase)}",
+            missing = "الاستقلال يحتاج ١٢ درسًا و٨ إجابات مُقيَّمة بدقّة ٨٥% — يُقاس بالمراجعة لا بالوقت.",
+        )
+    }
+
+    /**
      * Judges each capability.
      *
      * Ordering matters in one place: a failing provider is reported *before* accessibility
@@ -140,6 +174,7 @@ object CapabilityAudit {
         voice(f),
         background(f),
         nightShift(f),
+        mentorship(f),
     )
 
     private fun brain(f: Facts): Capability = when {

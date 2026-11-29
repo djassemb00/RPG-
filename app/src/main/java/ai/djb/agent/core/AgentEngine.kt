@@ -38,8 +38,31 @@ class AgentEngine(
      */
     private val metrics by lazy { MetricsStore(store) }
 
+    /**
+     * What the pupil learned, and how it is doing. Lazy for the same reason as [metrics]:
+     * the constructor stays stable, and nothing is read from disk until a run needs it.
+     */
+    private val pupil by lazy { PupilStore(store) }
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val runLock = Mutex()
+
+    /**
+     * How many solo answers the pupil has given.
+     *
+     * Not persisted, and that is deliberate: sampling restarts with the process, so a
+     * pupil cannot arrange to be reviewed only on the tasks it finds easy. A fresh count
+     * means the first answers after every restart are reviewed.
+     */
+    private var reviewCounter = 0
+
+    /** A lesson the pupil used to answer, plus why it was allowed to. */
+    private data class SoloAnswer(
+        val text: String,
+        val lesson: Mentorship.Lesson,
+        val source: Mentorship.Source,
+        val phase: Mentorship.Phase,
+    )
     private val running = AtomicBoolean(false)
     private var job: Job? = null
 
@@ -173,6 +196,31 @@ class AgentEngine(
             if (job?.isCancelled == true) return
             step++
 
+            // --- the pupil answers first, when it has earned the right to -------------
+            // Only on the opening step: a remembered plan is a plan, it cannot produce
+            // tool results. Answering a tool turn from memory would fabricate them.
+            if (step == 1) {
+                soloAnswer(task)?.let { solo ->
+                    bus.emit(AgentEvent.Log(solo.source.label))
+                    bus.emit(AgentEvent.Answer(solo.text))
+                    messages += ChatMessage.assistant(solo.text)
+                    persistTurn(task, solo.text, messages)
+                    recordRun(
+                        startedAt, RunMetrics.Outcome.ANSWERED, step,
+                        toolCalls, toolErrors, denials, messages, modelMs,
+                    )
+                    // Review is booked after delivery: a slow or failed grading costs a
+                    // log line, never the user's answer.
+                    maybeReview(task, solo, step)
+                    return
+                }
+            }
+
+            // A student cannot answer aloud yet, but it must still be gradable: it drafts
+            // in the background and the supervisor marks the draft. Without this the ladder
+            // is unreachable — no answers means no grades means no promotion, ever.
+            if (step == 1) rehearseIfStudent(task, allLessonMatch(task))
+
             // Phase routing: the opening decisions run on the cheap model, tool turns
             // on the strong one. On step 1 there is nothing to execute yet.
             val phase = if (step == 1) AgentPhase.PLAN else AgentPhase.ACT
@@ -236,6 +284,10 @@ class AgentEngine(
                 // the evidence the learning loop needs, so it books a lesson in the
                 // background without making the user wait for it.
                 scheduleLessonLearning(step)
+                // The teacher just answered: that pair is a lesson, if it was worth
+                // reaching. A one-step answer that used no tool teaches a plan only if
+                // there was a plan, so the threshold is the same as the lesson learner's.
+                learnFromTeacher(task, response.content, steps = step, tools = recentTools.toList())
                 return
             }
 
@@ -382,6 +434,182 @@ class AgentEngine(
      * runs on its own scope so cancelling the conversation does not cancel the learning,
      * and every failure is swallowed into a log line rather than surfaced as an error.
      */
+    // --- mentorship ---------------------------------------------------------------
+    // The pupil answers from its own memory, the supervisor grades the result, and the
+    // ladder between them is climbed on grades alone. See [Mentorship] for the policy;
+    // this is only the wiring.
+
+    /**
+     * The pupil's attempt at a task, or null when the teacher must answer.
+     *
+     * Returns null in every case where answering alone would be worse than asking: no
+     * match, a lesson with a losing record, or the pupil switched off. Silence means
+     * "call the teacher", never "guess".
+     */
+    private fun soloAnswer(task: String): SoloAnswer? {
+        if (!settings.pupilEnabled) return null
+        // No provider means nothing to fall back on: a wrong solo answer would be the
+        // last word, with no teacher left to correct it.
+        if (!client.hasUsableProvider()) return null
+
+        val lessons = runCatching { pupil.lessons() }.getOrElse { return null }
+        if (lessons.isEmpty()) return null
+
+        val match = Mentorship.bestMatch(lessons, task) ?: return null
+        // A lesson that has failed more often than it worked is not knowledge.
+        val reliability = match.reliability
+        if (reliability != null && reliability < 0.5) return null
+
+        val phase = runCatching { pupil.phase() }.getOrDefault(Mentorship.Phase.STUDENT)
+        val source = Mentorship.chooseSource(phase, hasMatch = true)
+        // A student is still a student: it rehearses, but the user's answer comes from the
+        // teacher. Answering aloud before the first grade would be a guess shown as a plan.
+        if (source == Mentorship.Source.TEACHER) return null
+
+        return SoloAnswer(
+            text = match.plan,
+            lesson = match,
+            source = source,
+            phase = phase,
+        )
+    }
+
+    /** Records the teacher's answer as a lesson — no grading, just the plan that worked. */
+    private fun learnFromTeacher(task: String, answer: String, steps: Int, tools: List<String>) {
+        if (!settings.pupilEnabled) return
+        if (steps < 3) return              // a one-shot reply is not a reusable plan
+        if (answer.isBlank()) return
+
+        scope.launch {
+            runCatching {
+                pupil.learn(
+                    Mentorship.Lesson(
+                        task = task,
+                        plan = answer,
+                        tools = tools,
+                        createdAt = System.currentTimeMillis(),
+                        successes = 1,
+                    )
+                )
+                store.appendLog(logLine("pupil_learn", task.take(120)))
+            }.onFailure { e ->
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                store.appendLog(logLine("pupil_learn_error", e.message.orEmpty()))
+            }
+        }
+    }
+
+    /**
+     * Asks the supervisor to grade a solo answer, after the user already has it.
+     *
+     * Runs on the engine scope, and reviews only a sample once the pupil is independent:
+     * reviewing every answer would make independence decorative, and reviewing none
+     * would make it unchecked. A verdict that is not clearly affirmative counts as an
+     * error — a false "correct" is worse than a false "wrong", because it inflates the
+     * very number the ladder is built on.
+     */
+    private fun maybeReview(task: String, solo: SoloAnswer, step: Int) {
+        if (!settings.pupilReview) return
+        if (!client.hasUsableProvider()) return
+
+        reviewCounter += 1
+        if (!Mentorship.needsReview(solo.phase, reviewCounter)) {
+            // Not sampled: the answer still counts as applied, so its lesson keeps a record.
+            scope.launch {
+                runCatching { pupil.recordApplication(solo.lesson, ok = true) }
+            }
+            return
+        }
+
+        scope.launch {
+            runCatching { grade(task, solo.text, solo.lesson, kind = "review") }
+                .onFailure { e ->
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    store.appendLog(logLine("pupil_review_error", e.message.orEmpty()))
+                }
+        }
+    }
+
+    /**
+     * The pupil drafts an answer it will never show, so the supervisor can grade it.
+     *
+     * Nothing here reaches the user: the draft is thrown away the moment it is marked. Its
+     * only product is evidence, which is exactly what a student lacks.
+     */
+    private fun rehearseIfStudent(task: String, match: Mentorship.Lesson?) {
+        if (!settings.pupilEnabled || !settings.pupilReview) return
+        if (!client.hasUsableProvider()) return
+
+        val phase = runCatching { pupil.phase() }.getOrDefault(Mentorship.Phase.STUDENT)
+        reviewCounter += 1
+        if (!Mentorship.needsRehearsal(phase, reviewCounter)) return
+
+        // With no close lesson the pupil has nothing to draft from. Making one up would
+        // produce a graded answer to a question it was never taught, and a "correct" on a
+        // guess is the one grade that must never be recorded.
+        val lesson = match ?: return
+
+        scope.launch {
+            runCatching {
+                val draft = client.chat(
+                    listOf(
+                        ChatMessage.system(REHEARSE_PROMPT),
+                        ChatMessage.user(
+                            "المهمة: $task\n\nالخطة التي نجحت سابقًا في مهمة مشابهة:\n${lesson.plan}"
+                        ),
+                    ),
+                    emptyList(),
+                    AgentPhase.PLAN,
+                ).content
+                if (draft.isBlank()) return@runCatching
+                grade(task, draft, lesson, kind = "rehearsal")
+            }.onFailure { e ->
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                store.appendLog(logLine("pupil_rehearsal_error", e.message.orEmpty()))
+            }
+        }
+    }
+
+    /**
+     * Has the supervisor mark one answer, and books the verdict as evidence.
+     *
+     * Shared by review and rehearsal so a draft and a delivered answer are judged by the
+     * same standard — otherwise the pupil could learn to pass the easier of the two.
+     */
+    private suspend fun grade(
+        task: String,
+        answer: String,
+        lesson: Mentorship.Lesson?,
+        kind: String,
+    ) {
+        val verdict = client.chat(
+            listOf(
+                ChatMessage.system(REVIEW_PROMPT),
+                ChatMessage.user("المهمة: $task\n\nالإجابة:\n$answer"),
+            ),
+            emptyList(),
+            AgentPhase.PLAN,
+        ).content.trim()
+
+        val correct = verdict.startsWith("صحيح") || verdict.lowercase().startsWith("correct")
+        pupil.recordGrading(correct)
+        lesson?.let { pupil.recordApplication(it, ok = correct) }
+        store.appendLog(
+            logLine("pupil_$kind", (if (correct) "confirmed" else "corrected") + ": " + verdict.take(200))
+        )
+        emitPhase(pupil.phase())
+    }
+
+    /** The closest lesson covering this task, if any clears the match threshold. */
+    private fun allLessonMatch(task: String): Mentorship.Lesson? =
+        runCatching { Mentorship.bestMatch(pupil.lessons(), task) }.getOrNull()
+
+    /** Tells the user when a grade moved the ladder, in the same voice as everything else. */
+    private fun emitPhase(phase: Mentorship.Phase) {
+        val p = runCatching { pupil.progress() }.getOrNull() ?: return
+        bus.emit(AgentEvent.Log(Mentorship.report(phase, p).lineSequence().first()))
+    }
+
     private fun scheduleLessonLearning(steps: Int) {
         if (!settings.selfImprove || !settings.autoLearn) return
         // A single tool call teaches nothing worth a model round-trip.
@@ -407,6 +635,26 @@ class AgentEngine(
                 store.appendLog(logLine("lesson_error", e.message.orEmpty()))
             }
         }
+    }
+
+    private companion object {
+        /**
+         * The supervisor's instruction. Asks for a verdict first, because the parser
+         * reads the first word, and demands a reason so a lazy "correct" is visible in
+         * the log when it happens.
+         */
+        /**
+         * The rehearsal instruction. Asks for an attempt, not for the final answer: the
+         * draft exists to be wrong in private rather than wrong in public.
+         */
+        const val REHEARSE_PROMPT =
+            "أنت تلميذ تدرّب على مهمة تشبه مهمة نجحت سابقًا. استعن بالخطة السابقة وأعد صياغة " +
+                "خطة تصلح للمهمة الجديدة. كن مختصرًا ومحددًا في خطوات قابلة للتنفيذ."
+
+        const val REVIEW_PROMPT =
+            "أنت مشرف صارم. أمامك مهمة وإجابة أعطاها تلميذ من ذاكرته دون استشارتك. " +
+                "أجب في سطرين: ابدأ بكلمة «صحيح» إن كانت الإجابة تُنجز المهمة فعلًا، أو «خطأ» إن كان فيها نقص أو خطأ. " +
+                "ثم اذكر السبب بإيجاز. لا تجامل: الإجابة الناقصة خطأ."
     }
 
     private fun logLine(kind: String, text: String) = JSONObject().apply {
