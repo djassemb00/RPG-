@@ -1,31 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="ai.djb.agent.core.CapabilityAuditTest" tests="29" skipped="0" failures="0" errors="0" timestamp="2026-11-29T13:20:35" hostname="runnervm3lb7s" time="0.04">
+<testsuite name="ai.djb.agent.core.CapabilityAuditTest" tests="29" skipped="0" failures="0" errors="0" timestamp="2026-11-29T21:37:04" hostname="runnervm3lb7s" time="0.042">
   <properties/>
-  <testcase name="the audit covers every capability that exists" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.008"/>
+  <testcase name="the audit covers every capability that exists" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.007"/>
   <testcase name="no accessibility and no adb is blocked with both routes named" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
-  <testcase name="no recogniser on the device is blocked and points at typing" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.001"/>
+  <testcase name="no recogniser on the device is blocked and points at typing" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="mentorship is live only once a phase was actually reached" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.008"/>
   <testcase name="a blocked capability never claims anything works" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.009"/>
-  <testcase name="a healthy device still reports the night shift as blocked until enabled" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.008"/>
-  <testcase name="no key means the brain is blocked, not merely slow" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
-  <testcase name="accessibility on means the screen is live" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.001"/>
+  <testcase name="a healthy device still reports the night shift as blocked until enabled" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.007"/>
+  <testcase name="no key means the brain is blocked, not merely slow" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.001"/>
+  <testcase name="accessibility on means the screen is live" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="shell is never reported live, only partial" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="adb alone is partial, never blocked" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
-  <testcase name="the report counts what is ready and names what is blocked" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
+  <testcase name="the report counts what is ready and names what is blocked" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.001"/>
   <testcase name="a report says nothing is blocked only when the night shift is on too" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="every blocked capability names a next step, never just a refusal" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
-  <testcase name="listening without speaking is live, and says which half works" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
+  <testcase name="listening without speaking is live, and says which half works" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.001"/>
   <testcase name="the local model is live only when all three things are true" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
-  <testcase name="all providers disabled is blocked even though a key exists" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
+  <testcase name="all providers disabled is blocked even though a key exists" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.001"/>
   <testcase name="a trained model with no engine reads as partial, never live" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="no chosen model says where training actually happens" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
-  <testcase name="a failing provider downgrades to partial rather than blocked" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
+  <testcase name="a failing provider downgrades to partial rather than blocked" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.001"/>
   <testcase name="an engine without verified weights is blocked" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
-  <testcase name="a fully configured device reports everything live" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.001"/>
+  <testcase name="a fully configured device reports everything live" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="a provider failure is attributed to the provider, not the agent" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="mentorship is blocked when the pupil is switched off" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="a full memory alone never reads as independence" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
-  <testcase name="self-build is only ever partial, never live" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.001"/>
+  <testcase name="self-build is only ever partial, never live" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="voice with a denied microphone is blocked and names it as the user's choice" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="self-build without a registered workflow is blocked, and says why" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="no shell binary is blocked" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>

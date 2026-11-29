@@ -1,27 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="ai.djb.agent.core.LocalModelTest" tests="21" skipped="0" failures="0" errors="0" timestamp="2026-11-29T13:20:35" hostname="runnervm3lb7s" time="0.015">
+<testsuite name="ai.djb.agent.core.LocalModelTest" tests="21" skipped="0" failures="0" errors="0" timestamp="2026-11-29T21:37:04" hostname="runnervm3lb7s" time="0.018">
   <properties/>
-  <testcase name="an empty checksum is refused, never treated as no constraint" classname="ai.djb.agent.core.LocalModelTest" time="0.0"/>
+  <testcase name="an empty checksum is refused, never treated as no constraint" classname="ai.djb.agent.core.LocalModelTest" time="0.001"/>
   <testcase name="the refusal names the wall the owner can address" classname="ai.djb.agent.core.LocalModelTest" time="0.002"/>
-  <testcase name="the biggest model that fits is chosen, not the first" classname="ai.djb.agent.core.LocalModelTest" time="0.004"/>
+  <testcase name="the biggest model that fits is chosen, not the first" classname="ai.djb.agent.core.LocalModelTest" time="0.0"/>
   <testcase name="nothing answers locally when the switch is off or the model is missing" classname="ai.djb.agent.core.LocalModelTest" time="0.0"/>
   <testcase name="plain http is refused even from an acceptable host" classname="ai.djb.agent.core.LocalModelTest" time="0.0"/>
   <testcase name="a phone that cannot hold even the smallest model gets nothing" classname="ai.djb.agent.core.LocalModelTest" time="0.0"/>
   <testcase name="the absent runtime refuses honestly instead of pretending" classname="ai.djb.agent.core.LocalModelTest" time="0.001"/>
-  <testcase name="memory and disk are separate walls" classname="ai.djb.agent.core.LocalModelTest" time="0.0"/>
+  <testcase name="memory and disk are separate walls" classname="ai.djb.agent.core.LocalModelTest" time="0.001"/>
   <testcase name="a mid-range phone can hold a small model but not a large one" classname="ai.djb.agent.core.LocalModelTest" time="0.0"/>
-  <testcase name="an 8GB phone is not offered a model that will get the app killed" classname="ai.djb.agent.core.LocalModelTest" time="0.005"/>
+  <testcase name="an 8GB phone is not offered a model that will get the app killed" classname="ai.djb.agent.core.LocalModelTest" time="0.003"/>
   <testcase name="a correct checksum from an acceptable source is loaded" classname="ai.djb.agent.core.LocalModelTest" time="0.0"/>
   <testcase name="a different file is refused even when the download succeeded" classname="ai.djb.agent.core.LocalModelTest" time="0.0"/>
   <testcase name="an app never gets the whole phone's memory" classname="ai.djb.agent.core.LocalModelTest" time="0.0"/>
   <testcase name="a lookalike domain does not pass as the real one" classname="ai.djb.agent.core.LocalModelTest" time="0.0"/>
-  <testcase name="a provider still answers for a student with a model installed" classname="ai.djb.agent.core.LocalModelTest" time="0.0"/>
+  <testcase name="a provider still answers for a student with a model installed" classname="ai.djb.agent.core.LocalModelTest" time="0.005"/>
   <testcase name="an independent pupil answers locally only for what it was taught" classname="ai.djb.agent.core.LocalModelTest" time="0.001"/>
   <testcase name="a perfect checksum cannot rescue an untrusted source" classname="ai.djb.agent.core.LocalModelTest" time="0.0"/>
-  <testcase name="a bare address or an unknown host is refused" classname="ai.djb.agent.core.LocalModelTest" time="0.001"/>
+  <testcase name="a bare address or an unknown host is refused" classname="ai.djb.agent.core.LocalModelTest" time="0.0"/>
   <testcase name="a download must leave room for the merge, not just the file" classname="ai.djb.agent.core.LocalModelTest" time="0.0"/>
   <testcase name="the honesty note says training does not happen on the phone" classname="ai.djb.agent.core.LocalModelTest" time="0.0"/>
-  <testcase name="official and hub sources are recognised" classname="ai.djb.agent.core.LocalModelTest" time="0.001"/>
+  <testcase name="official and hub sources are recognised" classname="ai.djb.agent.core.LocalModelTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

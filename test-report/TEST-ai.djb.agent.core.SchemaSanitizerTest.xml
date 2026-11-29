@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="ai.djb.agent.core.SchemaSanitizerTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-29T13:20:37" hostname="runnervm3lb7s" time="0.001">
+<testsuite name="ai.djb.agent.core.SchemaSanitizerTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-29T21:37:06" hostname="runnervm3lb7s" time="0.001">
   <properties/>
   <testcase name="array item schemas are sanitised" classname="ai.djb.agent.core.SchemaSanitizerTest" time="0.0"/>
   <testcase name="required entries that are not declared properties are dropped" classname="ai.djb.agent.core.SchemaSanitizerTest" time="0.001"/>

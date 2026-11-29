@@ -24,7 +24,7 @@ Daemon will be stopped at the end of the build
 w: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/ui/AgentRoot.kt:115:48 'val Icons.Filled.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Chat.
 w: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/ui/BackupScreen.kt:58:43 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
 w: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/ui/ChatScreen.kt:170:39 'val Icons.Filled.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Send.
-w: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/ui/CloudScreen.kt:60:43 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/ui/CloudScreen.kt:65:43 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
 w: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/ui/GrowthScreen.kt:51:43 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
 w: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/ui/LearningScreen.kt:50:43 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
 w: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/ui/SelfCodeScreen.kt:63:43 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
@@ -33,30 +33,27 @@ w: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/ui/UpgradeS
 
 > Task :app:compileDebugJavaWithJavac
 > Task :app:processDebugJavaRes
-> Task :app:bundleDebugClassesToCompileJar
 > Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
 > Task :app:compileDebugUnitTestKotlin
 > Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
 > Task :app:processDebugUnitTestJavaRes
 
 > Task :app:testDebugUnitTest
 
-BackupCoverageTest > no state file is silently forgotten FAILED
-    java.lang.AssertionError at BackupCoverageTest.kt:107
+SyncContractTest > rollback cannot silently delete newer learning FAILED
+    java.lang.StringIndexOutOfBoundsException at SyncContractTest.kt:271
 
-SyncEngineTest > a phone that learns only one thing does not erase the rest FAILED
-    java.util.ConcurrentModificationException at SyncEngineTest.kt:199
+SyncEngineTest > the revision list is readable from the UI layer FAILED
+    java.lang.AssertionError at SyncEngineTest.kt:489
 
-SyncEngineTest > a second phone inherits learning it never had FAILED
-    java.util.ConcurrentModificationException at SyncEngineTest.kt:143
+SyncEngineTest > a rollback is a new revision, not a rewrite of history FAILED
+    java.lang.AssertionError at SyncEngineTest.kt:432
 
-SyncEngineTest > merging is additive, so resyncing the same content does not duplicate it FAILED
-    java.lang.AssertionError at SyncEngineTest.kt:287
-
-352 tests completed, 4 failed
+365 tests completed, 3 failed
 
 > Task :app:testDebugUnitTest FAILED
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1795958379393.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1795988165194.json
 
 FAILURE: Build failed with an exception.
 
@@ -233,5 +230,5 @@ Caused by: org.gradle.api.internal.exceptions.MarkedVerificationException: There
 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:48)
 
 
-BUILD FAILED in 1m 3s
+BUILD FAILED in 1m 5s
 24 actionable tasks: 11 executed, 13 from cache
