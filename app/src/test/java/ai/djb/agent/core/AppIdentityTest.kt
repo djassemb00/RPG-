@@ -95,7 +95,9 @@ class AppIdentityTest {
     @Test
     fun `CI stamps a version that always increases`() {
         val text = workflow()
-        assertTrue("the workflow must set a version code", text.contains("VERSION_CODE=$CODE"))
+        // The dollar is escaped: unescaped, Kotlin reads $CODE as a template for a
+        // variable that does not exist here, and the test fails to compile rather than fail.
+        assertTrue("the workflow must set a version code", text.contains("VERSION_CODE=\$CODE"))
         // The run number is monotonic across every run; a hand-edited number is not, and a
         // versionCode that goes backwards is the one failure Android cannot recover from.
         assertTrue(
@@ -124,7 +126,7 @@ class AppIdentityTest {
     @Test
     fun `CI verifies the signature and fails loudly if it changed`() {
         val text = workflow()
-        // The invocation spans two lines ("$APKSIGNER" verify --print-certs "$APK"), so the
+        // The invocation spans two lines, so the check looks for flags rather than assuming
         // check looks for the flag rather than assuming the call fits on one line.
         assertTrue(
             "a silent reversion to a debug key is exactly the bug this guards",
