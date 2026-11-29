@@ -171,9 +171,13 @@ class AppIdentityTest {
             "the signature tool must actually be located",
             text.contains("apksigner"),
         )
+        // The digest may be written colon-separated or as bare lower-case hex; compare on
+        // the hex only, so a formatting choice never fails the test that guards the key.
+        val expected = "cea9f04ca68fcdd417a2e3a22f7c3549c3574eccf24901eb7fe86a9f6b391bb6"
+        val normalised = text.lowercase().replace(":", "")
         assertTrue(
             "and the documented fingerprint must be checked, not just printed",
-            text.contains("CE:A9:F0:4C:A6:8F:CD:D4:17:A2:E3:A2:2F:7C:35:49:C3:57:4E:CC:F2:49:01:EB:7F:E8:6A:9F:6B:39:1B:B6"),
+            normalised.contains(expected),
         )
     }
 }
