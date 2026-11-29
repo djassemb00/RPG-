@@ -38,16 +38,32 @@ class BackupManager(
         const val VERSION = 1
         private const val MIME = "application/json"
 
-        /** Files that hold learned state rather than secrets. */
         /**
-         * Everything personal travels together. The soul files are here on purpose: a
-         * backup that restores skills but forgets an identity would come back as a
-         * stranger with the same habits.
+         * State that holds learned personality rather than secrets.
+         *
+         * This list is the single definition of what "everything personal" means, and it is
+         * read by the export below — an earlier version of it was declared and never used,
+         * so the pupil's lessons and the soul's rolling history were silently absent from
+         * every backup taken while the feature existed.
+         *
+         * Deliberately absent: the ADB private key (a credential, not state), the model
+         * weights (gigabytes, re-downloadable), and the metrics log (rebuilt from use).
          */
-        private val STATE_FILES = listOf(
+        val STATE_FILES = listOf(
+            // Skills, memory, rules and tasks: what it can do.
             "skills.json", "memory.json", "rules.json", "tasks.json",
+            // The soul: identity, diary, bond, promises, mood.
             "soul_identity.json", "soul_diary.json", "soul_bond.json",
-            "soul_promises.json", "soul_mood.json", "lessons.json",
+            "soul_promises.json", "soul_mood.json",
+            // Lessons distilled from successful runs.
+            "lessons.json",
+            // What the pupil learned from providers, and how far it has come. Restoring a
+            // backup without these would reset the ladder to STUDENT while the app still
+            // claimed to have "everything" — the most misleading kind of data loss, because
+            // nothing looks broken.
+            "pupil_lessons.json", "pupil_progress.json", "pupil_phase.json",
+            // The chosen on-device model and its verified fingerprint.
+            "local_model.json",
         )
     }
 
@@ -59,6 +75,8 @@ class BackupManager(
         val rules: Int,
         val tasks: Int,
         val providers: Int,
+        /** Personality/learning files carried in this backup. */
+        val learnedFiles: Int = 0,
         val createdAt: String,
         val hasKeys: Boolean,
     )
@@ -121,6 +139,15 @@ class BackupManager(
                 }
             })
 
+            // The personality-bearing files, read straight from disk. Nothing here is a
+            // secret: these are what the app learned and who it thinks it is.
+            put("state", JSONObject().apply {
+                STATE_FILES.forEach { name ->
+                    val obj = store.readObject(name)
+                    if (obj.length() > 0) put(name, obj)
+                }
+            })
+
             // ADB host/port only: the private key never leaves the device.
             put("adb", JSONObject().apply {
                 put("host", adb.config().host)
@@ -139,6 +166,7 @@ class BackupManager(
         createdAt = runCatching {
             SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(doc.optLong("created_at")))
         }.getOrDefault("—"),
+        learnedFiles = doc.optJSONObject("state")?.length() ?: 0,
         hasKeys = (doc.optJSONArray("providers")?.let { arr ->
             (0 until arr.length()).any { arr.optJSONObject(it)?.optString("key").orEmpty().isNotBlank() }
         } ?: false),
@@ -297,6 +325,22 @@ class BackupManager(
                     )
                 )
                 notes.add("إعداد ADB (المفتاح الخاص لا يُنقل — أعد الإقران)")
+            }
+        }
+
+        // The personality files, restored only when the backup actually carries them. An
+        // absent key must not overwrite what is already on the phone: importing an older
+        // backup should add history, never erase the diary it did not know about.
+        doc.optJSONObject("state")?.let { stateBlob ->
+            var restored = 0
+            STATE_FILES.forEach { name ->
+                val incoming = stateBlob.optJSONObject(name) ?: return@forEach
+                if (incoming.length() == 0) return@forEach
+                store.writeObject(name, incoming)
+                restored++
+            }
+            if (restored > 0) {
+                notes.add("التعلّم والذاكرة: $restored ملفًا")
             }
         }
 
