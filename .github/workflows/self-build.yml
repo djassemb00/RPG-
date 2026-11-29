@@ -84,9 +84,17 @@ jobs:
 
       - name: Build
         id: build
+        env:
+          # Same stamping rule as the main build: the run number, so it always rises.
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 0.3.${{ github.run_number }}
         run: |
           set -o pipefail
-          gradle :app:assembleDebug --no-daemon 2>&1 | tee build.log
+          # The signed release variant, not a debug build. A debug APK is signed with a key
+          # this runner invents, and this workflow publishes to the same release the user
+          # downloads from — so a single self-build run would hand them a differently signed
+          # APK and every later update would fail with "conflicts with an existing package".
+          gradle :app:assembleRelease --no-daemon 2>&1 | tee build.log
 
       # The phone reads this file to know what to fix. Only compiler errors, trimmed.
       - name: Report result
@@ -114,35 +122,29 @@ jobs:
           git commit -m "ci: self-build report [skip ci]" || true
           git push || true
 
-      - name: Bump version on success
-        if: steps.build.outcome == 'success'
-        run: |
-          python3 - <<'PY'
-          import re, pathlib
-          p = pathlib.Path("app/build.gradle.kts")
-          s = p.read_text()
-          code = int(re.search(r"versionCode = (\d+)", s).group(1)) + 1
-          name = re.search(r'versionName = "(\d+)\.(\d+)\.(\d+)"', s)
-          major, minor, patch = (int(x) for x in name.groups())
-          s = re.sub(r"versionCode = \d+", f"versionCode = {code}", s)
-          s = re.sub(r'versionName = "[^"]+"', f'versionName = "{major}.{minor}.{patch + 1}"', s)
-          p.write_text(s)
-          print(f"version -> {major}.{minor}.{patch + 1} ({code})")
-          PY
-          git config user.name "djb-ai-bot"
-          git config user.email "bot@users.noreply.github.com"
-          git add app/build.gradle.kts
-          git commit -m "chore: bump version after self-build (${{ inputs.reason }}) [skip ci]" || true
-          git push || true
+      # Version bumping was removed here on purpose.
+      #
+      # This step rewrote versionCode and versionName as literals in build.gradle.kts, which
+      # fights the CI stamping that reads VERSION_CODE from the environment: two mechanisms
+      # writing the same field means whichever runs last wins, and a versionCode that can go
+      # backwards is the one failure Android cannot recover from. The run number alone is
+      # monotonic, so nothing needs bumping here any more.
+      - name: Version is stamped by the build, not bumped here
+        run: echo "versionCode comes from the run number; nothing to bump"
 
       - name: Publish green APK
         if: steps.build.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          APK=$(ls app/build/outputs/apk/debug/*.apk | head -n 1)
-          gh release upload djb-ai-debug "$APK" --clobber
-          echo "published $APK"
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          # Uploaded as app-release.apk, never app-debug.apk: the asset name is what the README
+          # links to, and a debug APK appearing at the real download URL is exactly how the
+          # signature ended up mismatched.
+          cp "$APK" app-release.apk
+          gh release upload djb-ai-debug app-release.apk --clobber
+          gh release delete-asset djb-ai-debug app-debug.apk --yes 2>/dev/null || true
+          echo "published $APK as app-release.apk"
 
       - name: Fail the run if the build failed
         if: steps.build.outcome != 'success'

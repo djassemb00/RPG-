@@ -81,6 +81,49 @@ class AppIdentityTest {
     }
 
     @Test
+    fun `no workflow publishes an APK that is not the signed release`() {
+        // This is what produced "the package conflicts with an existing one" AFTER the key
+        // was fixed: the self-build workflow still built the debug variant and uploaded it
+        // to the same release the user downloads from, overwriting the signed APK with one
+        // signed by a per-runner throwaway key. Two workflows, one download URL.
+        val workflows = File(root(), ".github/workflows").listFiles()
+            ?.filter { it.extension == "yml" } ?: emptyList()
+        assertTrue("workflows must exist", workflows.isNotEmpty())
+
+        workflows.forEach { file ->
+            val text = file.readText()
+            val publishes = text.contains("gh release upload") || text.contains("gh release create")
+            if (!publishes) return@forEach
+
+            assertFalse(
+                "${file.name} publishes an APK but builds the debug variant — the published " +
+                    "APK would carry a throwaway signature and no installed copy could be updated",
+                text.contains("assembleDebug"),
+            )
+            assertFalse(
+                "${file.name} uploads from the debug output directory",
+                text.contains("outputs/apk/debug"),
+            )
+        }
+    }
+
+    @Test
+    fun `the self-build workflow does not rewrite the version fields`() {
+        // It used to bump versionCode/versionName as literals, fighting the environment
+        // stamping. Two writers for one field means whichever runs last wins, and a
+        // versionCode that goes backwards is unrecoverable for an installed app.
+        val self = File(root(), ".github/workflows/self-build.yml").readText()
+        assertFalse(
+            "self-build must not write versionCode itself",
+            self.contains("versionCode = \\d+") || self.contains("re.sub(r\"versionCode"),
+        )
+        assertTrue(
+            "and it must be stamped by the environment like the main build",
+            self.contains("VERSION_CODE:"),
+        )
+    }
+
+    @Test
     fun `the keystore password in gradle is the one the keystore actually opens with`() {
         // This cost a CI run: the .p12 was created with one password and build.gradle named
         // another, so signing failed with "keystore password was incorrect" two minutes into
