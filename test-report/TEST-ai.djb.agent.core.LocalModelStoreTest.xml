@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="ai.djb.agent.core.LocalModelStoreTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-11-29T08:59:17" hostname="runnervm3lb7s" time="0.047">
+<testsuite name="ai.djb.agent.core.LocalModelStoreTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-11-29T10:09:40" hostname="runnervm3lb7s" time="0.027">
   <properties/>
-  <testcase name="a mismatched hash is reported as corruption, not as a missing download" classname="ai.djb.agent.core.LocalModelStoreTest" time="0.02"/>
-  <testcase name="the last error is kept for the owner to read" classname="ai.djb.agent.core.LocalModelStoreTest" time="0.004"/>
+  <testcase name="a mismatched hash is reported as corruption, not as a missing download" classname="ai.djb.agent.core.LocalModelStoreTest" time="0.007"/>
+  <testcase name="the last error is kept for the owner to read" classname="ai.djb.agent.core.LocalModelStoreTest" time="0.002"/>
   <testcase name="an unknown model id never resolves to a file" classname="ai.djb.agent.core.LocalModelStoreTest" time="0.001"/>
-  <testcase name="deleting the file keeps the choice so a re-download is not a re-decision" classname="ai.djb.agent.core.LocalModelStoreTest" time="0.004"/>
-  <testcase name="a file replaced after it was verified stops verifying" classname="ai.djb.agent.core.LocalModelStoreTest" time="0.005"/>
-  <testcase name="a file that matches its recorded hash verifies" classname="ai.djb.agent.core.LocalModelStoreTest" time="0.003"/>
+  <testcase name="deleting the file keeps the choice so a re-download is not a re-decision" classname="ai.djb.agent.core.LocalModelStoreTest" time="0.002"/>
+  <testcase name="a file replaced after it was verified stops verifying" classname="ai.djb.agent.core.LocalModelStoreTest" time="0.007"/>
+  <testcase name="a file that matches its recorded hash verifies" classname="ai.djb.agent.core.LocalModelStoreTest" time="0.002"/>
   <testcase name="a file with no recorded hash is refused, not trusted" classname="ai.djb.agent.core.LocalModelStoreTest" time="0.001"/>
   <testcase name="a short or malformed hash is refused even if it matches the file" classname="ai.djb.agent.core.LocalModelStoreTest" time="0.002"/>
   <testcase name="choosing a model records it without claiming it is installed" classname="ai.djb.agent.core.LocalModelStoreTest" time="0.001"/>
