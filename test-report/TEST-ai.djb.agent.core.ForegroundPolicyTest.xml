@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="ai.djb.agent.core.ForegroundPolicyTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-11-29T10:09:40" hostname="runnervm3lb7s" time="0.006">
+<testsuite name="ai.djb.agent.core.ForegroundPolicyTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-11-29T13:20:35" hostname="runnervm3lb7s" time="0.007">
   <properties/>
-  <testcase name="a double start is refused rather than silently starting twice" classname="ai.djb.agent.core.ForegroundPolicyTest" time="0.0"/>
-  <testcase name="remaining time is never negative" classname="ai.djb.agent.core.ForegroundPolicyTest" time="0.003"/>
+  <testcase name="a double start is refused rather than silently starting twice" classname="ai.djb.agent.core.ForegroundPolicyTest" time="0.001"/>
+  <testcase name="remaining time is never negative" classname="ai.djb.agent.core.ForegroundPolicyTest" time="0.004"/>
   <testcase name="the session ends at the cap, not after it" classname="ai.djb.agent.core.ForegroundPolicyTest" time="0.0"/>
   <testcase name="the stated limits match what the code can actually do" classname="ai.djb.agent.core.ForegroundPolicyTest" time="0.0"/>
-  <testcase name="it does not start with no brain configured" classname="ai.djb.agent.core.ForegroundPolicyTest" time="0.001"/>
-  <testcase name="the notification says it will stop on its own" classname="ai.djb.agent.core.ForegroundPolicyTest" time="0.0"/>
+  <testcase name="it does not start with no brain configured" classname="ai.djb.agent.core.ForegroundPolicyTest" time="0.0"/>
+  <testcase name="the notification says it will stop on its own" classname="ai.djb.agent.core.ForegroundPolicyTest" time="0.001"/>
   <testcase name="the consent text names the real costs before the switch is flipped" classname="ai.djb.agent.core.ForegroundPolicyTest" time="0.0"/>
   <testcase name="the notification reports active work when there is any" classname="ai.djb.agent.core.ForegroundPolicyTest" time="0.0"/>
   <testcase name="it starts when consent and a provider both exist" classname="ai.djb.agent.core.ForegroundPolicyTest" time="0.0"/>
-  <testcase name="it never starts unless the owner enabled it" classname="ai.djb.agent.core.ForegroundPolicyTest" time="0.001"/>
+  <testcase name="it never starts unless the owner enabled it" classname="ai.djb.agent.core.ForegroundPolicyTest" time="0.0"/>
   <testcase name="the warning fires only near the end" classname="ai.djb.agent.core.ForegroundPolicyTest" time="0.0"/>
-  <testcase name="the notification states the remaining time when it matters" classname="ai.djb.agent.core.ForegroundPolicyTest" time="0.0"/>
+  <testcase name="the notification states the remaining time when it matters" classname="ai.djb.agent.core.ForegroundPolicyTest" time="0.001"/>
   <testcase name="a fresh session keeps running" classname="ai.djb.agent.core.ForegroundPolicyTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
