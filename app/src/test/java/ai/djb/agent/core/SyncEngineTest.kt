@@ -40,6 +40,9 @@ class SyncEngineTest {
 
         val revisions = ArrayList<JSONObject>()
 
+        /** Full bodies per revision, kept separately because history exposes only names. */
+        private val bodies = HashMap<Int, JSONObject>()
+
         override fun history(space: String): JSONArray {
             val out = JSONArray()
             // `forEach` on a list hands each revision to the lambda; building entries inside
@@ -48,13 +51,8 @@ class SyncEngineTest {
             return out
         }
 
-        override fun revision(space: String, rev: Int): JSONObject? {
-            revisions.firstOrNull { it.optInt("rev") == rev }?.let {
-                return it.optJSONObject("files")
-            }
-            // Also allow restoring the current state, which is itself a revision.
-            return if (rev == this@FakeServer.rev) JSONObject(files.toString()) else null
-        }
+        override fun revision(space: String, rev: Int): JSONObject? =
+            bodies[rev]?.let { JSONObject(it.toString()) }
 
         override fun pull(space: String): JSONObject = JSONObject()
             .put("rev", rev)
@@ -75,13 +73,19 @@ class SyncEngineTest {
             }
 
             rev++
+            // The real /sync/history returns file *names*, not file bodies. Storing the bodies
+            // here made the fake agree with a server that does not exist, which is how a mock
+            // turns into a false green test.
+            val names = JSONArray()
+            merged.keys().let { ks -> while (ks.hasNext()) names.put(ks.next()) }
             revisions.add(
                 JSONObject()
                     .put("rev", rev)
                     .put("device", device)
                     .put("created_at", "2026-01-01T00:00:00Z")
-                    .put("files", JSONObject(merged.toString())),
+                    .put("files", names),
             )
+            bodies[rev] = JSONObject(merged.toString())
             // Rebuilding into a fresh object, then swapping, avoids mutating the map while
             // iterating its own keys — org.json throws ConcurrentModificationException there,
             // which is what made two of these tests fail for the wrong reason.
