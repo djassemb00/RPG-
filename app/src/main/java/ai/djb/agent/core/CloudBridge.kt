@@ -96,30 +96,111 @@ class CloudBridge(private val settings: SettingsStore) {
         }
     }
 
-    /** Pushes what the agent learned so another device (or a fresh install) inherits it. */
-    fun pushSnapshot(client: String, skills: List<JSONObject>, lessons: List<String>, memory: Map<String, String>): Boolean {
-        if (!isConfigured()) return false
-        val payload = JSONObject().apply {
-            put("client", client)
-            put("skills", JSONArray().apply { skills.forEach { put(it) } })
-            put("lessons", JSONArray().apply { lessons.forEach { put(it) } })
-            put("memory", JSONObject().apply { memory.forEach { (k, v) -> put(k, v) } })
-        }.toString()
-
-        return runCatching {
-            http.newCall(
-                request("/sync").post(payload.toRequestBody("application/json".toMediaType())).build()
-            ).execute().use { it.isSuccessful }
-        }.getOrDefault(false)
+    /** Outcome of a push. Stale is not a failure — it is the server protecting another phone. */
+    sealed class PushResult {
+        data class Ok(val rev: Int, val files: Int) : PushResult()
+        data class Stale(val rev: Int) : PushResult()
+        data class Failed(val reason: String) : PushResult()
     }
 
-    /** Pulls the last snapshot; empty object when there is none. */
-    fun pullSnapshot(client: String): JSONObject? {
+    /**
+     * Reads the whole space. Returns null when unreachable.
+     *
+     * `files` is the authoritative per-file map; `rev` is the compare-and-swap token the
+     * next push must name.
+     */
+    fun pullState(space: String): JSONObject? {
         if (!isConfigured()) return null
         return runCatching {
-            http.newCall(request("/sync?client=$client").get().build()).execute().use { res ->
+            http.newCall(
+                Request.Builder()
+                    .url(endpoint("/sync?space=" + java.net.URLEncoder.encode(space, "UTF-8")))
+                    .header("Authorization", "Bearer ${settings.cloudToken}")
+                    .get()
+                    .build()
+            ).execute().use { res ->
                 if (!res.isSuccessful) return null
                 JSONObject(res.body?.string().orEmpty())
+            }
+        }.getOrNull()
+    }
+
+    /**
+     * Pushes files, naming the revision they are based on.
+     *
+     * A 409 is reported as [PushResult.Stale] with the current revision attached: the
+     * caller is expected to merge and retry once, never to push harder.
+     */
+    fun pushState(space: String, baseRev: Int, device: String, files: JSONObject): PushResult {
+        if (!isConfigured()) return PushResult.Failed("السحابة غير مضبوطة.")
+        val payload = JSONObject().apply {
+            put("space", space)
+            put("base_rev", baseRev)
+            put("device", device)
+            put("files", files)
+        }.toString()
+
+        return try {
+            http.newCall(
+                request("/sync").post(payload.toRequestBody("application/json".toMediaType())).build()
+            ).execute().use { res ->
+                val body = res.body?.string().orEmpty()
+                when {
+                    res.code == 409 -> {
+                        val json = runCatching { JSONObject(body) }.getOrNull()
+                        // A 409 with no revision would be unrecoverable, so treat an
+                        // unreadable conflict as a plain failure rather than guessing.
+                        json?.let { PushResult.Stale(it.optInt("rev", -1)) }
+                            ?: PushResult.Failed("تعارض غير مفهوم من الخادم.")
+                    }
+                    !res.isSuccessful -> PushResult.Failed(hintFor(res.code, body))
+                    else -> {
+                        val json = JSONObject(body)
+                        PushResult.Ok(json.optInt("rev"), json.optInt("files"))
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            PushResult.Failed("تعذّر الوصول إلى العامل: ${e.message}")
+        }
+    }
+
+    private fun hintFor(code: Int, body: String): String = when (code) {
+        401 -> "الرمز مرفوض — تحقّق من WORKER_TOKEN."
+        404 -> "المسار غير موجود — تحقّق من الرابط."
+        413 -> "الحمولة أكبر من حد الخادم."
+        500 -> "خطأ في العامل السحابي."
+        else -> "HTTP $code: ${body.take(160)}"
+    }
+
+    /** Server-side revision list, newest first. Used by the rollback screen. */
+    fun history(space: String, limit: Int = 20): JSONArray? {
+        if (!isConfigured()) return null
+        return runCatching {
+            http.newCall(
+                Request.Builder()
+                    .url(endpoint("/sync/history?space=" + java.net.URLEncoder.encode(space, "UTF-8") + "&limit=$limit"))
+                    .header("Authorization", "Bearer ${settings.cloudToken}")
+                    .get().build()
+            ).execute().use { res ->
+                if (!res.isSuccessful) return null
+                JSONObject(res.body?.string().orEmpty()).optJSONArray("revisions")
+            }
+        }.getOrNull()
+    }
+
+    /** Files of one old revision, for restoring state a bad merge overwrote. */
+    fun revision(space: String, rev: Int): JSONObject? {
+        if (!isConfigured()) return null
+        return runCatching {
+            val url = endpoint(
+                "/sync/at?space=" + java.net.URLEncoder.encode(space, "UTF-8") + "&rev=$rev"
+            )
+            http.newCall(
+                Request.Builder().url(url).header("Authorization", "Bearer ${settings.cloudToken}").get().build()
+            ).execute().use { res ->
+                if (!res.isSuccessful) return null
+                JSONObject(res.body?.string().orEmpty()).optJSONObject("files")
             }
         }.getOrNull()
     }

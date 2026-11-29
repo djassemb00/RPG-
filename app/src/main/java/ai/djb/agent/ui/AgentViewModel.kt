@@ -1059,6 +1059,13 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
             ),
             cloudConfigured = app.cloud.isConfigured(),
         )
+        // Configuring a cloud is the moment the promise starts. Arm the periodic worker
+        // right away and run one sync now, so "configured" never means "will start
+        // working at some unspecified later time".
+        if (app.cloud.isConfigured()) {
+            runCatching { ai.djb.agent.services.TaskScheduler.scheduleSync(app, app.settings.autoSync) }
+            pushToCloud()
+        }
     }
 
     fun saveGitHub(token: String, repo: String, branch: String) {
@@ -1102,16 +1109,11 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
     fun pushToCloud() {
         _state.value = _state.value.copy(cloud = _state.value.cloud.copy(busy = true))
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val ok = app.cloud.pushSnapshot(
-                client = app.settings.cloudClientId,
-                skills = app.store.readSkills().map { it.toJson() },
-                lessons = app.lessons.lessons().map { it.text },
-                memory = app.store.readMemory(),
-            )
+            val report = ai.djb.agent.core.SyncEngine(app.store, app.settings, app.cloud).sync()
             _state.value = _state.value.copy(
                 cloud = _state.value.cloud.copy(
                     busy = false,
-                    message = if (ok) "تم الدفع إلى السحابة." else "فشل الدفع — تحقّق من الرابط والرمز.",
+                    message = report.message,
                 )
             )
         }
