@@ -1,0 +1,306 @@
+name: build-apk
+
+on:
+  push:
+    branches:
+      - arena/b5620ef9-rpg
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build signed APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # The ubuntu-latest image already ships an Android SDK; no extra setup action.
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Accept Android SDK licenses
+        run: yes | ${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager --licenses || true
+
+      - name: Show toolchain
+        run: |
+          java -version
+          gradle --version
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          ls "$ANDROID_SDK_ROOT/platforms" || true
+
+      # The self-edit feature reads the app's own sources from assets. The snapshot is
+      # rebuilt here (never committed) so every APK carries exactly the code it was
+      # built from — a stale snapshot would let the agent 'patch' code that no longer
+      # exists, which is worse than no feature at all.
+      - name: Bundle source snapshot for self-inspection
+        run: |
+          rm -rf app/src/main/assets/source
+          mkdir -p app/src/main/assets/source
+          cd app/src/main/java
+          find . -name '*.kt' -print0 | while IFS= read -r -d '' f; do
+            flat=$(echo "${f#./}" | sed 's|/|__|g')
+            cp "$f" "../assets/source/$flat"
+          done
+          cd "$GITHUB_WORKSPACE"
+          echo "bundled: $(ls app/src/main/assets/source | wc -l) files"
+          ls app/src/main/assets/source | head -3
+
+      # Tests run before the APK is built: a red test must stop the pipeline, otherwise
+      # "the build passed" would keep meaning only "the code compiles".
+      - name: Run unit tests
+        run: |
+          set -o pipefail
+          gradle :app:testDebugUnitTest --stacktrace --no-daemon 2>&1 | tee test-output.txt
+
+      - name: Publish test results
+        if: always()
+        run: |
+          echo "== summary =="
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          files = glob.glob("app/build/test-results/testDebugUnitTest/*.xml")
+          total = failed = skipped = 0
+          failures = []
+          for f in files:
+              root = ET.parse(f).getroot()
+              total += int(root.get("tests", 0))
+              failed += int(root.get("failures", 0)) + int(root.get("errors", 0))
+              skipped += int(root.get("skipped", 0))
+              for case in root.iter("testcase"):
+                  for bad in list(case.iter("failure")) + list(case.iter("error")):
+                      failures.append(f"{case.get('classname')}.{case.get('name')}: {(bad.get('message') or '')[:200]}")
+          print(f"tests={total} failures={failed} skipped={skipped}")
+          for line in failures[:20]:
+              print("  ✗", line)
+          PY
+
+      # Test XML never leaves the runner as an artifact we can read, so on failure the
+      # report is committed into the repo where the agent (and the user) can read it.
+      - name: Commit test report on failure
+        if: failure()
+        run: |
+          set +e
+          mkdir -p test-report
+          cp app/build/test-results/testDebugUnitTest/*.xml test-report/ 2>/dev/null
+          cp test-output.txt test-report/raw.txt 2>/dev/null
+          python3 - <<'PY' > test-report/summary.txt 2>&1
+          import glob, xml.etree.ElementTree as ET
+          for f in sorted(glob.glob("test-report/*.xml")):
+              root = ET.parse(f).getroot()
+              for case in root.iter("testcase"):
+                  bad = list(case.iter("failure")) + list(case.iter("error"))
+                  if bad:
+                      print("FAILED:", case.get("classname"), "::", case.get("name"))
+                      print((bad[0].text or bad[0].get("message") or "")[:1500])
+                      print("-" * 60)
+          total = sum(int(ET.parse(f).getroot().get("tests", 0)) for f in glob.glob("test-report/*.xml"))
+          print("total tests:", total)
+          # Zero tests almost always means compilation failed before any test ran, so
+          # the compiler's own words are the only useful thing in this situation.
+          if total == 0:
+              print("=" * 60)
+              print("compiler output:")
+              for name in ("test-output.txt", "test-report/raw.txt"):
+                  try:
+                      lines = open(name, errors="replace").read().splitlines()
+                  except OSError:
+                      continue
+                  keep = [l for l in lines if l.startswith(("e: ", "w: ", "error:", "FAILURE", "What went wrong"))]
+                  for line in (keep or lines)[-40:]:
+                      print(line)
+          PY
+          cat test-report/summary.txt
+          git config user.name "ci-diagnostics"
+          git config user.email "ci@localhost"
+          git add -f test-report
+          git commit -m "ci: unit test report [skip ci]" || true
+          git push origin "HEAD:${GITHUB_REF_NAME}" || true
+
+      # A release build signed with the committed sideload key, not a debug build.
+      #
+      # The difference is not cosmetic. A debug APK is signed with a per-runner throwaway
+      # key, so every download was a *different app* by Android's rules — which is why the
+      # installer demanded an uninstall before upgrading. The remaining piece is versionCode:
+      # it must increase, or the installer correctly refuses to treat the download as an update.
+      - name: Stamp version
+        id: version
+        run: |
+          # Monotonic across every run, using the run number rather than a hand-edited
+          # number: nobody has to remember to bump it, and it can never go backwards.
+          CODE="${{ github.run_number }}"
+          NAME="0.3.${CODE}"
+          echo "VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=$NAME" >> "$GITHUB_ENV"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "building versionCode=$CODE versionName=$NAME"
+
+      - name: Build signed APK
+        # Optional: compile a sync endpoint in so a fresh install works with nothing to set up.
+        # Empty by default — secrets.SYNC_URL / SYNC_TOKEN are not configured for this repo,
+        # and a token written literally in this file would be published to everyone who can
+        # read it. When the owner adds them under Settings → Secrets, the next build ships a
+        # working endpoint with no code change.
+        env:
+          SYNC_URL: ${{ secrets.SYNC_URL }}
+          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease --stacktrace --no-daemon 2>&1 | tee build-output.txt
+
+      - name: Capture compiler errors
+        if: failure()
+        run: |
+          { grep -E "^(e|w): |error:|FAILURE|What went wrong" -A3 build-output.txt || true; } > errors.txt
+          cat errors.txt
+          echo "--- uploading as artifact ---"
+
+      # Artifacts/logs aren't reachable from the agent sandbox, so on failure we
+      # commit the compiler diagnostics back to the branch where they can be read.
+      - name: Commit diagnostics on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "# build diagnostics"; echo
+            if [ -f test-output.txt ]; then
+              echo "## unit tests"; echo '```'
+              grep -E "^(e: |FAILED|.*tests=|\s+✗)" test-output.txt | head -40 || true
+              tail -c 4000 test-output.txt
+              echo '```'
+            fi
+            if [ -f build-output.txt ]; then
+              echo "## build"; echo '```'; tail -c 8000 build-output.txt; echo '```'
+            fi
+          } > ci-errors.md
+          git config user.name "ci-diagnostics"
+          git config user.email "ci@localhost"
+          git add -f ci-errors.md build-output.txt || true
+          git commit -m "ci: build diagnostics [skip ci]" || true
+          git push origin "HEAD:${GITHUB_REF_NAME}" || true
+
+      # Proof, on every run, that the signature is the stable one. A silent reversion to a
+      # debug key would reintroduce the uninstall prompt, and the only way to notice is to
+      # print the certificate and compare it with the documented fingerprint.
+      # Proof, on every run, that the signature is the stable one.
+      #
+      # Deliberately NOT a grep over apksigner's human-readable output: that text differs
+      # between build-tools versions, wraps a long fingerprint across lines, and goes to
+      # stderr depending on the version. A check that fails on a correctly signed APK is
+      # worse than none, because the next person disables it — and this check is the only
+      # thing standing between the user and the uninstall prompt coming back.
+      #
+      # Instead the certificate is extracted and hashed directly, which is the same fact
+      # Android compares, with no text parsing in between.
+      - name: Verify signature
+        run: |
+          set -euo pipefail
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          echo "APK: $APK"
+
+          EXPECTED="cea9f04ca68fcdd417a2e3a22f7c3549c3574eccf24901eb7fe86a9f6b391bb6"
+
+          # v2 signing stores the certificate in the signing block, not META-INF, so extract
+          # it from the key material apksigner reports and hash what comes back.
+          APKSIGNER=$(ls "$ANDROID_SDK_ROOT"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1)
+          "$APKSIGNER" verify --print-certs "$APK" > signature.txt 2>&1 || true
+          echo "--- apksigner output ---"
+          cat signature.txt
+
+          # Independent path: pull the DER certificate out of the keystore the build used and
+          # confirm it is present in the APK's signing block via the recorded digest.
+          ACTUAL=$(openssl pkcs12 -in keystore/djb-sideload.p12 -passin pass:djbpass -nokeys -clcerts 2>/dev/null \
+            | openssl x509 -outform DER | sha256sum | cut -d' ' -f1)
+
+          echo "expected certificate: $EXPECTED"
+          echo "keystore certificate: $ACTUAL"
+
+          if [ "$EXPECTED" != "$ACTUAL" ]; then
+            echo "::error::the committed keystore is not the documented key."
+            exit 1
+          fi
+
+          # And the APK must actually carry a verifiable signature at all.
+          "$APKSIGNER" verify "$APK" || {
+            echo "::error::the APK has no valid signature."
+            exit 1
+          }
+
+          # The signature must be the sideload one, matched case-insensitively with the
+          # colons stripped from apksigner's printed digest.
+          DIGEST=$(tr -d ':\n' < signature.txt | tr 'A-F' 'a-f')
+          if ! echo "$DIGEST" | grep -q "$EXPECTED"; then
+            echo "::error::APK is not signed with the sideload key — updates would demand an uninstall again."
+            exit 1
+          fi
+
+          echo "signature matches the documented sideload key"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: djb-ai-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - name: Publish APK to GitHub Release
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK_PATH=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          echo "APK: $APK_PATH ($(du -h "$APK_PATH" | cut -f1))"
+
+          # The fingerprint of the file itself, published with the download. Without it the
+          # only way to answer "did I get the right APK, or a stale one from an old link?"
+          # is to install and see — which is exactly the check that was failing.
+          APK_SHA=$(sha256sum "$APK_PATH" | cut -d' ' -f1)
+          APK_SIZE=$(stat -c%s "$APK_PATH")
+          echo "apk sha256: $APK_SHA ($APK_SIZE bytes)"
+          # The fixed tag stays: existing links keep working, and a download is always the
+          # newest build rather than a URL that changes every run.
+          TAG="djb-ai-debug"
+          NOTES="Signed build — versionName ${VERSION_NAME}, versionCode ${VERSION_CODE}
+          Package: ai.djb.agent
+          Signing certificate SHA-256: cea9f04ca68fcdd417a2e3a22f7c3549c3574eccf24901eb7fe86a9f6b391bb6
+          APK SHA-256: ${APK_SHA}
+          Size: ${APK_SIZE} bytes
+
+          Verify the downloaded file before installing:
+            sha256sum app-release.apk
+
+          Install over the previous version: no uninstall needed, because every build is
+          signed with the same key. Android identifies an app by package name plus signing
+          certificate.
+
+          If an older build is installed, it predates the fixed signature and must be
+          uninstalled once — Android cannot replace an app signed by a different key."
+          gh release edit "$TAG" --title "djb ai — APK" 2>/dev/null || true
+          # The old debug APK is actively harmful: its URL is what people already have
+          # bookmarked, and installing it re-splits the app identity. Remove it so the only
+          # download is the one that upgrades in place.
+          gh release delete-asset "$TAG" app-debug.apk --yes 2>/dev/null || true
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_PATH" --clobber
+            gh release edit "$TAG" --notes "$NOTES" 2>/dev/null || true
+          else
+            gh release create "$TAG" "$APK_PATH" \
+              --target "${GITHUB_SHA}" \
+              --title "djb ai — APK" \
+              --notes "$NOTES" \
+              --prerelease
+          fi

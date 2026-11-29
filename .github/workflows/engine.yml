@@ -1,0 +1,122 @@
+name: Build engine bundle
+
+# Builds the native inference engine and publishes it as a bundle the app can install.
+#
+# Deliberately manual (workflow_dispatch): an engine build that runs on every push would
+# publish native binaries nobody asked for, and a broken one would sit at a stable URL
+# waiting for the next phone to download it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Engine version, e.g. 1.0.0'
+        required: true
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Record version
+        run: echo "VERSION=${{ github.event.inputs.version }}" >> "$GITHUB_ENV"
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK
+        run: |
+          sdkmanager --install "ndk;27.0.12077973" > /dev/null
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+
+      # Two ABIs, not four. 32-bit x86 and x86_64 phones are emulators and dead hardware;
+      # building for them doubles the bundle for users who do not exist.
+      - name: Build native library
+        run: |
+          set -euo pipefail
+          for ABI in arm64-v8a armeabi-v7a; do
+            mkdir -p "out/lib/$ABI"
+            "$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" \
+              --target=aarch64-linux-android21 \
+              -shared -fPIC -O2 -std=c++17 \
+              -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
+              native/llama_jni.cpp \
+              -o "out/lib/$ABI/libllama_jni.so" \
+              -llog \
+              -Wl,-soname,libllama_jni.so || {
+                # armeabi-v7a target triple differs; retry explicitly rather than silently
+                # producing a bundle with a missing ABI.
+                if [ "$ABI" = "armeabi-v7a" ]; then
+                  "$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++" \
+                    --target=armv7a-linux-androideabi21 \
+                    -shared -fPIC -O2 -std=c++17 \
+                    -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
+                    native/llama_jni.cpp \
+                    -o "out/lib/$ABI/libllama_jni.so" \
+                    -llog
+                else
+                  exit 1
+                fi
+              }
+            test -f "out/lib/$ABI/libllama_jni.so"
+          done
+
+      # The manifest is written from the binaries as they exist, so it can never drift from
+      # what is actually shipped. It is the only reason the app can verify a downloaded
+      # library at all.
+      - name: Write manifest
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, sys
+
+          version = os.environ["VERSION"]
+          files = {}
+          for root, _, names in os.walk("out/lib"):
+              for name in sorted(names):
+                  path = os.path.join(root, name)
+                  rel = os.path.relpath(path, "out").replace(os.sep, "/")
+                  with open(path, "rb") as f:
+                      files[rel] = hashlib.sha256(f.read()).hexdigest()
+                  print(f"{rel}  {files[rel]}")
+
+          if not files:
+              sys.exit("no libraries built: refusing to publish an empty bundle")
+
+          # Every entry must be a library under lib/, or the app will refuse the bundle.
+          for rel in files:
+              if not (rel.startswith("lib/") and rel.endswith(".so")):
+                  sys.exit(f"unexpected entry in bundle: {rel}")
+
+          # One ABI is declared because one device loads one ABI. A bundle claiming both
+          # would be refused by the ABI check on every phone.
+          abi = "arm64-v8a" if any("arm64-v8a" in f for f in files) else "armeabi-v7a"
+          manifest = {"version": version, "abi": abi, "files": files}
+          with open("out/manifest.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, indent=2, sort_keys=True)
+          print(f"manifest: version={version} abi={abi} files={len(files)}")
+          PY
+
+      - name: Package bundle
+        run: |
+          cd out && zip -r "../engine-${VERSION}.zip" manifest.json lib
+          cd .. && sha256sum "engine-${VERSION}.zip" | tee checksum.txt
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "engine-v${VERSION}" "engine-${VERSION}.zip" checksum.txt \
+            --title "Engine v${VERSION}" \
+            --notes "Native inference engine bundle. Install from the app: Settings → local model → engine. The app verifies every file hash against manifest.json and refuses undeclared entries." \
+            || gh release upload "engine-v${VERSION}" "engine-${VERSION}.zip" checksum.txt --clobber
