@@ -57,8 +57,15 @@ class SyncEngineTest {
             }
 
             rev++
-            this.files.keys().toList().forEach { this.files.remove(it) }
-            merged.keys().toList().forEach { this.files.put(it, merged.get(it)) }
+            // org.json hands back an Iterator, which has no toList(); emptying the map then
+            // refilling it is the plain way to swap its contents on the test server.
+            val oldKeys = this.files.keys()
+            while (oldKeys.hasNext()) this.files.remove(oldKeys.next())
+            val newKeys = merged.keys()
+            while (newKeys.hasNext()) {
+                val k = newKeys.next()
+                this.files.put(k, merged.get(k))
+            }
             history.add(rev to JSONObject(merged.toString()))
             return CloudBridge.PushResult.Ok(rev, merged.length())
         }
@@ -96,7 +103,7 @@ class SyncEngineTest {
     @Test
     fun `empty state files are not pushed as if they were data`() {
         val (store, _, _) = phone()
-        store.writeObject("skills.json", JSONArray())
+        store.writeArray("skills.json", JSONArray())
         store.writeObject("memory.json", JSONObject())
         val payload = SyncEngine.payload(store)
 
