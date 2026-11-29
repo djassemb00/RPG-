@@ -1,8 +1,8 @@
-FAILED: ai.djb.agent.core.CapabilityAuditTest :: a fully configured device reports everything live
-java.lang.AssertionError: nothing should be blocked, got [Capability(name=LOCAL_MODEL, status=BLOCKED, works=, missing=لا نموذج محلي. التدريب يحدث على GPU مستعار (Colab مجاني)، والهاتف يشغّل الناتج فقط.)]
+FAILED: ai.djb.agent.core.AppIdentityTest :: CI verifies the signature and fails loudly if it changed
+java.lang.AssertionError: and the documented fingerprint must be checked, not just printed
 	at org.junit.Assert.fail(Assert.java:89)
 	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ai.djb.agent.core.CapabilityAuditTest.a fully configured device reports everything live(CapabilityAuditTest.kt:75)
+	at ai.djb.agent.core.AppIdentityTest.CI verifies the signature and fails loudly if it changed(AppIdentityTest.kt:174)
 	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
 	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
 	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
@@ -15,6 +15,8 @@ java.lang.AssertionError: nothing should be blocked, got [Capability(name=LOCAL_
 	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
 	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
 	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4Clas
+	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+	at org.junit.runners.ParentRunne
 ------------------------------------------------------------
-total tests: 284
+total tests: 326

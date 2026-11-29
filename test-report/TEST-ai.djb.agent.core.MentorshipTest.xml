@@ -1,42 +1,42 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="ai.djb.agent.core.MentorshipTest" tests="36" skipped="0" failures="0" errors="0" timestamp="2026-11-29T08:59:17" hostname="runnervm3lb7s" time="0.03">
+<testsuite name="ai.djb.agent.core.MentorshipTest" tests="36" skipped="0" failures="0" errors="0" timestamp="2026-11-29T10:09:40" hostname="runnervm3lb7s" time="0.02">
   <properties/>
-  <testcase name="a weak accuracy is stated as a number" classname="ai.djb.agent.core.MentorshipTest" time="0.002"/>
-  <testcase name="a failed lesson cannot be answered aloud even when the task is identical" classname="ai.djb.agent.core.MentorshipTest" time="0.002"/>
-  <testcase name="high accuracy on a tiny sample does not grant independence" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
+  <testcase name="a weak accuracy is stated as a number" classname="ai.djb.agent.core.MentorshipTest" time="0.001"/>
+  <testcase name="a failed lesson cannot be answered aloud even when the task is identical" classname="ai.djb.agent.core.MentorshipTest" time="0.003"/>
+  <testcase name="high accuracy on a tiny sample does not grant independence" classname="ai.djb.agent.core.MentorshipTest" time="0.001"/>
   <testcase name="failing lessons are surfaced as a gap" classname="ai.djb.agent.core.MentorshipTest" time="0.001"/>
-  <testcase name="an apprentice answers alone but is reviewed" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
-  <testcase name="an effectively identical task may be answered aloud" classname="ai.djb.agent.core.MentorshipTest" time="0.004"/>
-  <testcase name="no match is returned rather than a bad one" classname="ai.djb.agent.core.MentorshipTest" time="0.001"/>
-  <testcase name="an empty pupil is told to learn first, not congratulated" classname="ai.djb.agent.core.MentorshipTest" time="0.001"/>
-  <testcase name="maturity needs far more evidence than independence" classname="ai.djb.agent.core.MentorshipTest" time="0.003"/>
+  <testcase name="an apprentice answers alone but is reviewed" classname="ai.djb.agent.core.MentorshipTest" time="0.001"/>
+  <testcase name="an effectively identical task may be answered aloud" classname="ai.djb.agent.core.MentorshipTest" time="0.001"/>
+  <testcase name="no match is returned rather than a bad one" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
+  <testcase name="an empty pupil is told to learn first, not congratulated" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
+  <testcase name="maturity needs far more evidence than independence" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
   <testcase name="an independent pupil answers alone" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
-  <testcase name="a similar task is rehearsal material, never an answer" classname="ai.djb.agent.core.MentorshipTest" time="0.001"/>
-  <testcase name="every phase has a label and a next step" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
-  <testcase name="a partial overlap scores in between" classname="ai.djb.agent.core.MentorshipTest" time="0.001"/>
+  <testcase name="a similar task is rehearsal material, never an answer" classname="ai.djb.agent.core.MentorshipTest" time="0.003"/>
+  <testcase name="every phase has a label and a next step" classname="ai.djb.agent.core.MentorshipTest" time="0.001"/>
+  <testcase name="a partial overlap scores in between" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
   <testcase name="an unrelated task scores zero" classname="ai.djb.agent.core.MentorshipTest" time="0.001"/>
   <testcase name="promotion happens one rung at a time" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
-  <testcase name="the honesty note refuses to claim on-device training" classname="ai.djb.agent.core.MentorshipTest" time="0.001"/>
-  <testcase name="untested lessons are admitted as unknown" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
-  <testcase name="a lesson that failed is trusted less but not forgotten" classname="ai.djb.agent.core.MentorshipTest" time="0.001"/>
-  <testcase name="accuracy below the bar blocks independence even with volume" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
+  <testcase name="the honesty note refuses to claim on-device training" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
+  <testcase name="untested lessons are admitted as unknown" classname="ai.djb.agent.core.MentorshipTest" time="0.001"/>
+  <testcase name="a lesson that failed is trusted less but not forgotten" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
+  <testcase name="accuracy below the bar blocks independence even with volume" classname="ai.djb.agent.core.MentorshipTest" time="0.001"/>
   <testcase name="review frequency drops as the pupil matures" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
   <testcase name="only students rehearse" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
   <testcase name="lessons alone never promote" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
-  <testcase name="an identical task scores full marks" classname="ai.djb.agent.core.MentorshipTest" time="0.002"/>
+  <testcase name="an identical task scores full marks" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
   <testcase name="a student never answers the user aloud" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
   <testcase name="a fresh pupil is a student" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
-  <testcase name="punctuation and casing are neutralised" classname="ai.djb.agent.core.MentorshipTest" time="0.001"/>
+  <testcase name="punctuation and casing are neutralised" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
   <testcase name="a student rehearses sometimes, so the ladder is reachable at all" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
   <testcase name="a student never answers alone" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
   <testcase name="no match always falls back to the teacher, whatever the phase" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
   <testcase name="repeated application failures block maturity" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
   <testcase name="the bar for answering is far above the bar for matching" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
   <testcase name="a report with no grading says so instead of showing zero percent" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
-  <testcase name="a regression demotes immediately" classname="ai.djb.agent.core.MentorshipTest" time="0.001"/>
-  <testcase name="diacritics and tatweel do not break matching" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
-  <testcase name="the best match is chosen, not the first" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
-  <testcase name="enough lessons at enough accuracy earns independence" classname="ai.djb.agent.core.MentorshipTest" time="0.001"/>
+  <testcase name="a regression demotes immediately" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
+  <testcase name="diacritics and tatweel do not break matching" classname="ai.djb.agent.core.MentorshipTest" time="0.002"/>
+  <testcase name="the best match is chosen, not the first" classname="ai.djb.agent.core.MentorshipTest" time="0.001"/>
+  <testcase name="enough lessons at enough accuracy earns independence" classname="ai.djb.agent.core.MentorshipTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="ai.djb.agent.core.PupilStoreTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-11-29T08:59:18" hostname="runnervm3lb7s" time="2.202">
+<testsuite name="ai.djb.agent.core.PupilStoreTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-11-29T10:09:40" hostname="runnervm3lb7s" time="2.318">
   <properties/>
-  <testcase name="learning never promotes on its own" classname="ai.djb.agent.core.PupilStoreTest" time="0.374"/>
-  <testcase name="reset returns everything to the beginning" classname="ai.djb.agent.core.PupilStoreTest" time="0.022"/>
-  <testcase name="a fresh install is a student with nothing learned" classname="ai.djb.agent.core.PupilStoreTest" time="0.001"/>
+  <testcase name="learning never promotes on its own" classname="ai.djb.agent.core.PupilStoreTest" time="0.09"/>
+  <testcase name="reset returns everything to the beginning" classname="ai.djb.agent.core.PupilStoreTest" time="0.016"/>
+  <testcase name="a fresh install is a student with nothing learned" classname="ai.djb.agent.core.PupilStoreTest" time="0.0"/>
   <testcase name="the same task strengthens one lesson instead of piling up duplicates" classname="ai.djb.agent.core.PupilStoreTest" time="0.003"/>
   <testcase name="a lesson survives a restart" classname="ai.djb.agent.core.PupilStoreTest" time="0.001"/>
-  <testcase name="cap is respected and the weakest lessons are the ones dropped" classname="ai.djb.agent.core.PupilStoreTest" time="1.763"/>
-  <testcase name="grades accumulate and the phase follows the evidence" classname="ai.djb.agent.core.PupilStoreTest" time="0.033"/>
-  <testcase name="a failed application is recorded against both the lesson and the pupil" classname="ai.djb.agent.core.PupilStoreTest" time="0.002"/>
+  <testcase name="cap is respected and the weakest lessons are the ones dropped" classname="ai.djb.agent.core.PupilStoreTest" time="2.189"/>
+  <testcase name="grades accumulate and the phase follows the evidence" classname="ai.djb.agent.core.PupilStoreTest" time="0.016"/>
+  <testcase name="a failed application is recorded against both the lesson and the pupil" classname="ai.djb.agent.core.PupilStoreTest" time="0.001"/>
   <testcase name="an unreadable phase file falls back to student rather than crashing" classname="ai.djb.agent.core.PupilStoreTest" time="0.001"/>
   <testcase name="a whitespace and diacritic variant of a task merges too" classname="ai.djb.agent.core.PupilStoreTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>

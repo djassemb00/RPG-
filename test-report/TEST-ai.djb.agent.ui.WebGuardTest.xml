@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="ai.djb.agent.ui.WebGuardTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-29T08:59:20" hostname="runnervm3lb7s" time="0.14">
+<testsuite name="ai.djb.agent.ui.WebGuardTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-29T10:09:42" hostname="runnervm3lb7s" time="0.095">
   <properties/>
-  <testcase name="non http schemes are refused" classname="ai.djb.agent.ui.WebGuardTest" time="0.126"/>
-  <testcase name="link local and cloud metadata addresses are refused" classname="ai.djb.agent.ui.WebGuardTest" time="0.008"/>
-  <testcase name="a malformed url is refused rather than guessed at" classname="ai.djb.agent.ui.WebGuardTest" time="0.0"/>
+  <testcase name="non http schemes are refused" classname="ai.djb.agent.ui.WebGuardTest" time="0.082"/>
+  <testcase name="link local and cloud metadata addresses are refused" classname="ai.djb.agent.ui.WebGuardTest" time="0.007"/>
+  <testcase name="a malformed url is refused rather than guessed at" classname="ai.djb.agent.ui.WebGuardTest" time="0.001"/>
   <testcase name="loopback is refused" classname="ai.djb.agent.ui.WebGuardTest" time="0.003"/>
   <testcase name="private LAN ranges are refused" classname="ai.djb.agent.ui.WebGuardTest" time="0.0"/>
   <testcase name="the local adb port cannot be reached through the blocklist gap" classname="ai.djb.agent.ui.WebGuardTest" time="0.001"/>
   <testcase name="mdns local hostnames are refused" classname="ai.djb.agent.ui.WebGuardTest" time="0.0"/>
-  <testcase name="public https urls are allowed" classname="ai.djb.agent.ui.WebGuardTest" time="0.0"/>
+  <testcase name="public https urls are allowed" classname="ai.djb.agent.ui.WebGuardTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

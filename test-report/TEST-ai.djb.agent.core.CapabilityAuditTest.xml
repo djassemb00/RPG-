@@ -1,78 +1,29 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="ai.djb.agent.core.CapabilityAuditTest" tests="29" skipped="0" failures="1" errors="0" timestamp="2026-11-29T08:59:17" hostname="runnervm3lb7s" time="0.057">
+<testsuite name="ai.djb.agent.core.CapabilityAuditTest" tests="29" skipped="0" failures="0" errors="0" timestamp="2026-11-29T10:09:39" hostname="runnervm3lb7s" time="0.05">
   <properties/>
-  <testcase name="the audit covers every capability that exists" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.015"/>
-  <testcase name="no accessibility and no adb is blocked with both routes named" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.005"/>
+  <testcase name="the audit covers every capability that exists" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.008"/>
+  <testcase name="no accessibility and no adb is blocked with both routes named" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="no recogniser on the device is blocked and points at typing" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
-  <testcase name="mentorship is live only once a phase was actually reached" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.011"/>
-  <testcase name="a blocked capability never claims anything works" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.007"/>
-  <testcase name="a healthy device still reports the night shift as blocked until enabled" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.007"/>
+  <testcase name="mentorship is live only once a phase was actually reached" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.012"/>
+  <testcase name="a blocked capability never claims anything works" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.008"/>
+  <testcase name="a healthy device still reports the night shift as blocked until enabled" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.012"/>
   <testcase name="no key means the brain is blocked, not merely slow" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="accessibility on means the screen is live" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
-  <testcase name="shell is never reported live, only partial" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
+  <testcase name="shell is never reported live, only partial" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.003"/>
   <testcase name="adb alone is partial, never blocked" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
-  <testcase name="the report counts what is ready and names what is blocked" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.001"/>
-  <testcase name="a report says nothing is blocked only when the night shift is on too" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
-  <testcase name="every blocked capability names a next step, never just a refusal" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.001"/>
+  <testcase name="the report counts what is ready and names what is blocked" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
+  <testcase name="a report says nothing is blocked only when the night shift is on too" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.001"/>
+  <testcase name="every blocked capability names a next step, never just a refusal" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="listening without speaking is live, and says which half works" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="the local model is live only when all three things are true" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
-  <testcase name="all providers disabled is blocked even though a key exists" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.001"/>
+  <testcase name="all providers disabled is blocked even though a key exists" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="a trained model with no engine reads as partial, never live" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="no chosen model says where training actually happens" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="a failing provider downgrades to partial rather than blocked" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="an engine without verified weights is blocked" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
-  <testcase name="a fully configured device reports everything live" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.005">
-    <failure message="java.lang.AssertionError: nothing should be blocked, got [Capability(name=LOCAL_MODEL, status=BLOCKED, works=, missing=لا نموذج محلي. التدريب يحدث على GPU مستعار (Colab مجاني)، والهاتف يشغّل الناتج فقط.)]" type="java.lang.AssertionError">java.lang.AssertionError: nothing should be blocked, got [Capability(name=LOCAL_MODEL, status=BLOCKED, works=, missing=لا نموذج محلي. التدريب يحدث على GPU مستعار (Colab مجاني)، والهاتف يشغّل الناتج فقط.)]
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.assertTrue(Assert.java:42)
-	at ai.djb.agent.core.CapabilityAuditTest.a fully configured device reports everything live(CapabilityAuditTest.kt:75)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
-	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
-	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
-	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
-	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
-	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
-	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
-	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
-	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
-	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
-	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
-	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
-	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
-	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.runTestClass(JUnitTestClassExecutor.java:112)
-	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:58)
-	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:40)
-	at org.gradle.api.internal.tasks.testing.junit.AbstractJUnitTestClassProcessor.processTestClass(AbstractJUnitTestClassProcessor.java:54)
-	at org.gradle.api.internal.tasks.testing.SuiteTestClassProcessor.processTestClass(SuiteTestClassProcessor.java:53)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
-	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
-	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
-	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:36)
-	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:24)
-	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
-	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:92)
-	at jdk.proxy1/jdk.proxy1.$Proxy4.processTestClass(Unknown Source)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker$2.run(TestWorker.java:181)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:130)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:101)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:61)
-	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
-	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:122)
-	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:69)
-	at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
-	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
-</failure>
-  </testcase>
+  <testcase name="a fully configured device reports everything live" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="a provider failure is attributed to the provider, not the agent" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
-  <testcase name="mentorship is blocked when the pupil is switched off" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
+  <testcase name="mentorship is blocked when the pupil is switched off" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.001"/>
   <testcase name="a full memory alone never reads as independence" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="self-build is only ever partial, never live" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>
   <testcase name="voice with a denied microphone is blocked and names it as the user's choice" classname="ai.djb.agent.core.CapabilityAuditTest" time="0.0"/>

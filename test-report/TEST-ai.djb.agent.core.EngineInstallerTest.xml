@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ai.djb.agent.core.EngineInstallerTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-11-29T10:09:39" hostname="runnervm3lb7s" time="0.077">
+  <properties/>
+  <testcase name="an upgrade keeps exactly one previous version for rollback" classname="ai.djb.agent.core.EngineInstallerTest" time="0.035"/>
+  <testcase name="rollback with nothing to go back to fails instead of pretending" classname="ai.djb.agent.core.EngineInstallerTest" time="0.001"/>
+  <testcase name="a bundle with no manifest is refused" classname="ai.djb.agent.core.EngineInstallerTest" time="0.0"/>
+  <testcase name="an undeclared extra library is refused" classname="ai.djb.agent.core.EngineInstallerTest" time="0.002"/>
+  <testcase name="a failed upgrade leaves the working engine exactly as it was" classname="ai.djb.agent.core.EngineInstallerTest" time="0.007"/>
+  <testcase name="uninstall removes everything and forgets the version" classname="ai.djb.agent.core.EngineInstallerTest" time="0.004"/>
+  <testcase name="installing the same version twice does not make rollback point at itself" classname="ai.djb.agent.core.EngineInstallerTest" time="0.013"/>
+  <testcase name="a declared file missing from the archive is refused" classname="ai.djb.agent.core.EngineInstallerTest" time="0.003"/>
+  <testcase name="a traversal entry is refused and writes nothing outside" classname="ai.djb.agent.core.EngineInstallerTest" time="0.001"/>
+  <testcase name="a valid bundle installs and its library becomes loadable" classname="ai.djb.agent.core.EngineInstallerTest" time="0.003"/>
+  <testcase name="a declared file whose bytes were swapped is refused" classname="ai.djb.agent.core.EngineInstallerTest" time="0.003"/>
+  <testcase name="a bundle for the wrong architecture is refused and nothing is installed" classname="ai.djb.agent.core.EngineInstallerTest" time="0.001"/>
+  <testcase name="a non-existent file fails without throwing" classname="ai.djb.agent.core.EngineInstallerTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

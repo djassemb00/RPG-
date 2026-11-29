@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ai.djb.agent.core.EngineBundleTest" tests="21" skipped="0" failures="0" errors="0" timestamp="2026-11-29T10:09:39" hostname="runnervm3lb7s" time="0.02">
+  <properties/>
+  <testcase name="a missing or unreadable manifest is refused" classname="ai.djb.agent.core.EngineBundleTest" time="0.001"/>
+  <testcase name="a bundle for another architecture is refused before downloading" classname="ai.djb.agent.core.EngineBundleTest" time="0.0"/>
+  <testcase name="a manifest for the wrong abi is refused with the phone's own abis named" classname="ai.djb.agent.core.EngineBundleTest" time="0.002"/>
+  <testcase name="version comparison is numeric, not alphabetical" classname="ai.djb.agent.core.EngineBundleTest" time="0.001"/>
+  <testcase name="a nearby domain is not github" classname="ai.djb.agent.core.EngineBundleTest" time="0.001"/>
+  <testcase name="a corrupt manifest returns null instead of a half-built object" classname="ai.djb.agent.core.EngineBundleTest" time="0.0"/>
+  <testcase name="a valid manifest passes" classname="ai.djb.agent.core.EngineBundleTest" time="0.0"/>
+  <testcase name="rollback exists only when a previous version was kept" classname="ai.djb.agent.core.EngineBundleTest" time="0.002"/>
+  <testcase name="an abi the device does not report is refused even if plausible" classname="ai.djb.agent.core.EngineBundleTest" time="0.0"/>
+  <testcase name="a mismatched entry is caught" classname="ai.djb.agent.core.EngineBundleTest" time="0.001"/>
+  <testcase name="a manifest with no files cannot be verified and is refused" classname="ai.djb.agent.core.EngineBundleTest" time="0.002"/>
+  <testcase name="a manifest declaring an unsafe entry is refused" classname="ai.djb.agent.core.EngineBundleTest" time="0.001"/>
+  <testcase name="manifest survives a round trip through json" classname="ai.djb.agent.core.EngineBundleTest" time="0.002"/>
+  <testcase name="installed state survives a round trip through json" classname="ai.djb.agent.core.EngineBundleTest" time="0.001"/>
+  <testcase name="only github releases are accepted" classname="ai.djb.agent.core.EngineBundleTest" time="0.0"/>
+  <testcase name="path traversal is refused in every form it takes" classname="ai.djb.agent.core.EngineBundleTest" time="0.001"/>
+  <testcase name="a nul byte in a name is refused" classname="ai.djb.agent.core.EngineBundleTest" time="0.0"/>
+  <testcase name="anything that is not a library or the manifest is refused" classname="ai.djb.agent.core.EngineBundleTest" time="0.0"/>
+  <testcase name="hashes must be real hashes, not placeholders" classname="ai.djb.agent.core.EngineBundleTest" time="0.002"/>
+  <testcase name="a library entry is allowed" classname="ai.djb.agent.core.EngineBundleTest" time="0.001"/>
+  <testcase name="a manifest with an empty version is refused" classname="ai.djb.agent.core.EngineBundleTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

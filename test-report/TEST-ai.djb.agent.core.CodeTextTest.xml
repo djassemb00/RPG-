@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="ai.djb.agent.core.CodeTextTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-29T08:59:17" hostname="runnervm3lb7s" time="0.003">
+<testsuite name="ai.djb.agent.core.CodeTextTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-29T10:09:39" hostname="runnervm3lb7s" time="0.002">
   <properties/>
-  <testcase name="braces inside a block comment do not count" classname="ai.djb.agent.core.CodeTextTest" time="0.001"/>
+  <testcase name="braces inside a block comment do not count" classname="ai.djb.agent.core.CodeTextTest" time="0.0"/>
   <testcase name="an unclosed block comment is detected" classname="ai.djb.agent.core.CodeTextTest" time="0.0"/>
   <testcase name="char literals containing a quote do not open a string" classname="ai.djb.agent.core.CodeTextTest" time="0.001"/>
   <testcase name="braces inside a line comment do not count" classname="ai.djb.agent.core.CodeTextTest" time="0.0"/>
