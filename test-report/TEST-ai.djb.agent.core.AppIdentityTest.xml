@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="ai.djb.agent.core.AppIdentityTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-11-29T21:37:03" hostname="runnervm3lb7s" time="0.2">
+<testsuite name="ai.djb.agent.core.AppIdentityTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-11-29T21:38:47" hostname="runnervm3lb7s" time="0.149">
   <properties/>
-  <testcase name="CI stamps a version that always increases" classname="ai.djb.agent.core.AppIdentityTest" time="0.014"/>
+  <testcase name="CI stamps a version that always increases" classname="ai.djb.agent.core.AppIdentityTest" time="0.01"/>
   <testcase name="the key is present and is the documented one" classname="ai.djb.agent.core.AppIdentityTest" time="0.001"/>
-  <testcase name="the debug and release builds are the same app" classname="ai.djb.agent.core.AppIdentityTest" time="0.03"/>
-  <testcase name="the self-build workflow does not rewrite the version fields" classname="ai.djb.agent.core.AppIdentityTest" time="0.001"/>
-  <testcase name="the keystore password in gradle is the one the keystore actually opens with" classname="ai.djb.agent.core.AppIdentityTest" time="0.136"/>
-  <testcase name="CI verifies the signature and fails loudly if it changed" classname="ai.djb.agent.core.AppIdentityTest" time="0.007"/>
-  <testcase name="no workflow publishes an APK that is not the signed release" classname="ai.djb.agent.core.AppIdentityTest" time="0.005"/>
-  <testcase name="both build types use the same stable signing key" classname="ai.djb.agent.core.AppIdentityTest" time="0.002"/>
-  <testcase name="the version code is supplied, never hard-coded" classname="ai.djb.agent.core.AppIdentityTest" time="0.0"/>
+  <testcase name="the debug and release builds are the same app" classname="ai.djb.agent.core.AppIdentityTest" time="0.024"/>
+  <testcase name="the self-build workflow does not rewrite the version fields" classname="ai.djb.agent.core.AppIdentityTest" time="0.002"/>
+  <testcase name="the keystore password in gradle is the one the keystore actually opens with" classname="ai.djb.agent.core.AppIdentityTest" time="0.101"/>
+  <testcase name="CI verifies the signature and fails loudly if it changed" classname="ai.djb.agent.core.AppIdentityTest" time="0.005"/>
+  <testcase name="no workflow publishes an APK that is not the signed release" classname="ai.djb.agent.core.AppIdentityTest" time="0.003"/>
+  <testcase name="both build types use the same stable signing key" classname="ai.djb.agent.core.AppIdentityTest" time="0.001"/>
+  <testcase name="the version code is supplied, never hard-coded" classname="ai.djb.agent.core.AppIdentityTest" time="0.001"/>
   <testcase name="CI publishes a signed release, not a debug build" classname="ai.djb.agent.core.AppIdentityTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

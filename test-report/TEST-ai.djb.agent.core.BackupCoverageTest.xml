@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="ai.djb.agent.core.BackupCoverageTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-29T21:37:03" hostname="runnervm3lb7s" time="0.095">
+<testsuite name="ai.djb.agent.core.BackupCoverageTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-29T21:38:47" hostname="runnervm3lb7s" time="0.056">
   <properties/>
-  <testcase name="every personal state file is exported" classname="ai.djb.agent.core.BackupCoverageTest" time="0.007"/>
-  <testcase name="credentials are never carried in the backup" classname="ai.djb.agent.core.BackupCoverageTest" time="0.001"/>
-  <testcase name="the list is actually used, not merely declared" classname="ai.djb.agent.core.BackupCoverageTest" time="0.002"/>
-  <testcase name="no state file is silently forgotten" classname="ai.djb.agent.core.BackupCoverageTest" time="0.08"/>
+  <testcase name="every personal state file is exported" classname="ai.djb.agent.core.BackupCoverageTest" time="0.004"/>
+  <testcase name="credentials are never carried in the backup" classname="ai.djb.agent.core.BackupCoverageTest" time="0.0"/>
+  <testcase name="the list is actually used, not merely declared" classname="ai.djb.agent.core.BackupCoverageTest" time="0.001"/>
+  <testcase name="no state file is silently forgotten" classname="ai.djb.agent.core.BackupCoverageTest" time="0.049"/>
   <testcase name="restoring an older backup does not erase newer learning" classname="ai.djb.agent.core.BackupCoverageTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

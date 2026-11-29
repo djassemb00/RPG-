@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="ai.djb.agent.core.CodeTextTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-29T21:37:04" hostname="runnervm3lb7s" time="0.003">
+<testsuite name="ai.djb.agent.core.CodeTextTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-29T21:38:47" hostname="runnervm3lb7s" time="0.002">
   <properties/>
   <testcase name="braces inside a block comment do not count" classname="ai.djb.agent.core.CodeTextTest" time="0.001"/>
   <testcase name="an unclosed block comment is detected" classname="ai.djb.agent.core.CodeTextTest" time="0.0"/>
