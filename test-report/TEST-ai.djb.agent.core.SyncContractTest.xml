@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ai.djb.agent.core.SyncContractTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-11-29T13:20:37" hostname="runnervm3lb7s" time="0.005">
+  <properties/>
+  <testcase name="the retired blind-push api is gone, not merely unused" classname="ai.djb.agent.core.SyncContractTest" time="0.001"/>
+  <testcase name="the sql push function keeps the compare-and-swap and the per-file merge" classname="ai.djb.agent.core.SyncContractTest" time="0.001"/>
+  <testcase name="both servers defer the conflict decision to the same sql function" classname="ai.djb.agent.core.SyncContractTest" time="0.001"/>
+  <testcase name="the sync payload is defined once, by the backup list" classname="ai.djb.agent.core.SyncContractTest" time="0.0"/>
+  <testcase name="a failed automatic sync is retried and logged, never silently counted as success" classname="ai.djb.agent.core.SyncContractTest" time="0.0"/>
+  <testcase name="the phone sends a space and a base revision, never a bare snapshot" classname="ai.djb.agent.core.SyncContractTest" time="0.001"/>
+  <testcase name="both servers implement the same four sync routes" classname="ai.djb.agent.core.SyncContractTest" time="0.0"/>
+  <testcase name="sync is armed automatically rather than waiting for a button" classname="ai.djb.agent.core.SyncContractTest" time="0.001"/>
+  <testcase name="the transport adapter only references fields it actually declares" classname="ai.djb.agent.core.SyncContractTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

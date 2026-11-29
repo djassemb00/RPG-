@@ -182,48 +182,33 @@ class CloudTools {
         }
     }
 
+    /**
+     * The agent can now sync its own learning, which is what "don't forget me" means in
+     * practice: the same merge rules as a manual backup, driven by the model when the user
+     * says "زامن" without opening settings.
+     */
     class CloudSync : AgentTool {
         override val spec = ToolSpec(
             name = "cloud_sync",
             description = """
-                زامن ما تعلّمته مع السحابة: يدفع المهارات والدروس والذاكرة، ثم يعيد ما على السحابة.
-                يفيد في نقل الخبرة بين الأجهزة. لا يُصدّر المفاتيح ولا مفتاح ADB.
+                زامن ما تعلّمته مع أجهزتك الأخرى. يدفع مهاراتك ودروسك وذاكرتك وتقدّم تلميذك،
+                ويستقبل ما تعلّمه جهاز آخر. الدمج لا يمحو: كل ملف يُدمج على حدة.
+                عند تعارض (جهاز آخر كتب في اللحظة نفسها) يسحب ويدمج ويعيد المحاولة تلقائيًا.
+                لا يُصدّر المفاتيح ولا مفتاح ADB.
             """.trimIndent(),
             parameters = JSONObject()
                 .put("type", "object")
-                .put("properties", JSONObject()
-                    .put("direction", prop("string", "push أو pull أو both (افتراضي both)")))
+                .put("properties", JSONObject())
                 .put("required", JSONArray()),
             risk = Risk.MEDIUM,
         )
 
         override suspend fun execute(args: JSONObject, ctx: ToolContext): String {
-            if (!ctx.cloud.isConfigured()) return "ERROR: السحابة غير مضبوطة."
-            val direction = args.optString("direction", "both").lowercase()
-            val client = ctx.settings.cloudClientId
-            val notes = ArrayList<String>()
-
-            if (direction == "push" || direction == "both") {
-                val skills = ctx.store.readSkills().map { it.toJson() }
-                val lessons = ctx.lessons.lessons().map { it.text }
-                val memory = ctx.store.readMemory()
-                val ok = ctx.cloud.pushSnapshot(client, skills, lessons, memory)
-                notes.add(if (ok) "دُفعت ${skills.size} مهارة و${lessons.size} درسًا" else "فشل الدفع")
+            if (!ctx.cloud.isConfigured()) {
+                return "ERROR: السحابة غير مضبوطة — أدخل رابط العامل ورمزه في الإعدادات."
             }
-
-            if (direction == "pull" || direction == "both") {
-                val snapshot = ctx.cloud.pullSnapshot(client)
-                if (snapshot == null || snapshot.has("empty")) {
-                    notes.add("لا نسخة على السحابة بعد")
-                } else {
-                    val remoteSkills = snapshot.optJSONArray("skills")?.length() ?: 0
-                    val remoteLessons = snapshot.optJSONArray("lessons")?.length() ?: 0
-                    notes.add("على السحابة: $remoteSkills مهارة و$remoteLessons درسًا")
-                    notes.add("للاستيراد الفعلي استخدم settings ← النسخ الاحتياطي (أو cloud_sync بعد ربط الحساب).")
-                }
-            }
-
-            return notes.joinToString("\n")
+            val report = ai.djb.agent.core.SyncEngine(ctx.store, ctx.settings, ctx.cloud).sync()
+            return report.message
         }
     }
 }

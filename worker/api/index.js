@@ -6,9 +6,18 @@
  * without spending its own connection.
  *
  * POST /task   {"task": "...", "allow_net": true}    -> runs, returns {id, answer, steps}
- * POST /sync   {"client": "...", "skills": [...], "lessons": [...], "memory": {...}}
- * GET  /sync?client=...                              -> last synced snapshot
+ * GET  /sync?space=...                               -> {rev, files, empty?}
+ * POST /sync   {space, base_rev, device, files}       -> compare-and-swap push
+ * GET  /sync/history?space=...&limit=20               -> revisions, newest first
+ * GET  /sync/at?space=...&rev=N                       -> one old revision, for rollback
  * GET  /health                                       -> readiness + which storage is live
+ *
+ * Sync is per-FILE compare-and-swap, not one snapshot blob. The first version replaced
+ * the whole snapshot on every push, so a phone that had been offline for a week would
+ * overwrite the newer learning of the phone next to it. Now every push names the revision
+ * it edited (`base_rev`); the server refuses if the space has moved on, hands back the
+ * current revision, and the phone merges and retries. A refusal is a feature: it is the
+ * only way two phones can both be right.
  *
  * Storage: Supabase REST when SUPABASE_URL + SUPABASE_SERVICE_KEY are set, otherwise an
  * in-memory map. In-memory is honest for a demo and loses data on redeploy, so /health
@@ -23,7 +32,11 @@ const PORT = process.env.PORT || 3000;
 const TOKEN = process.env.WORKER_TOKEN || "";
 const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_KEY || "";
-const TABLE = process.env.SUPABASE_TABLE || "djb_sync";
+const TABLE = process.env.SUPABASE_TABLE || "djb_space";
+const HISTORY = process.env.SUPABASE_HISTORY || "djb_space_history";
+/** Cap per push so one runaway file cannot fill the free tier. */
+const MAX_FILES = 64;
+const MAX_BYTES = 1_500_000;
 
 const memory = new Map();
 const cloudEnabled = Boolean(SUPABASE_URL && SUPABASE_KEY);
@@ -70,6 +83,32 @@ async function supabase(method, path, body) {
   });
   if (!res.ok) throw new Error(`supabase ${res.status}: ${(await res.text()).slice(0, 200)}`);
   return res.status === 204 ? null : res.json();
+}
+
+/**
+ * Calls the djb_push SQL function, which does the compare-and-swap inside a row lock.
+ *
+ * Doing this in Postgres rather than in JS is not a style choice: two phones pushing at
+ * the same instant must serialise on the row, and a read-then-write here would let both
+ * of them read rev 7 and both believe they won.
+ */
+async function rpcPush(space, baseRev, device, files) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/djb_push`, {
+    method: "POST",
+    headers: {
+      apikey: SUPABASE_KEY,
+      authorization: `Bearer ${SUPABASE_KEY}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      p_space: space,
+      p_base_rev: baseRev,
+      p_device: device,
+      p_files: files,
+    }),
+  });
+  if (!res.ok) throw new Error(`rpc ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  return res.json();
 }
 
 /**
@@ -120,6 +159,71 @@ async function runTask(task, allowNet) {
   };
 }
 
+/** Spaces are user-named namespaces; keep them filesystem- and SQL-safe. */
+function cleanSpace(raw) {
+  const s = String(raw || "").trim();
+  return /^[A-Za-z0-9_-]{1,64}$/.test(s) ? s : null;
+}
+
+const localSpaces = new Map(); // fallback when Supabase is not configured
+const localHistory = new Map(); // space -> [{rev, files, device, created_at}]
+
+async function loadSpace(space) {
+  if (!cloudEnabled) return localSpaces.get(space) || null;
+  const rows = await supabase(
+    "GET",
+    `${TABLE}?space_id=eq.${encodeURIComponent(space)}&select=rev,files,updated_at`,
+  );
+  return rows?.[0] || null;
+}
+
+async function saveSpace(space, rev, files, device) {
+  if (!cloudEnabled) {
+    localSpaces.set(space, { rev, files, device, updated_at: new Date().toISOString() });
+    return;
+  }
+  await supabase("POST", `${TABLE}?on_conflict=space_id`, [
+    { space_id: space, rev, files, device, updated_at: new Date().toISOString() },
+  ]);
+}
+
+async function saveHistory(space, rev, files, device) {
+  if (!cloudEnabled) {
+    // Keep the fallback identical in behaviour to Supabase: a demo that cannot roll back
+    // would make the rollback path untested exactly where it is easiest to test.
+    const list = localHistory.get(space) || [];
+    list.push({ rev, files, device, created_at: new Date().toISOString() });
+    localHistory.set(space, list.slice(-100));
+    return;
+  }
+  await supabase("POST", `${HISTORY}?on_conflict=space_id,rev`, [
+    { space_id: space, rev, files, device },
+  ]);
+}
+
+async function historyOf(space, limit) {
+  if (!cloudEnabled) {
+    return (localHistory.get(space) || []).slice().reverse().slice(0, limit);
+  }
+  const rows = await supabase(
+    "GET",
+    `${HISTORY}?space_id=eq.${encodeURIComponent(space)}&select=rev,device,created_at,files` +
+      `&order=created_at.desc&limit=${limit}`,
+  );
+  return rows || [];
+}
+
+async function historyAt(space, rev) {
+  if (!cloudEnabled) {
+    return (localHistory.get(space) || []).filter((r) => Number(r.rev) === rev);
+  }
+  const rows = await supabase(
+    "GET",
+    `${HISTORY}?space_id=eq.${encodeURIComponent(space)}&rev=eq.${rev}&select=files,device`,
+  );
+  return rows || [];
+}
+
 const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") return send(res, 204, "");
 
@@ -151,38 +255,101 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { id, ...result });
     }
 
-    if (url.pathname === "/sync" && req.method === "POST") {
-      const body = await readBody(req);
-      const client = String(body.client || "default").slice(0, 64);
-      const snapshot = {
-        skills: body.skills || [],
-        lessons: body.lessons || [],
-        memory: body.memory || {},
-        updated_at: new Date().toISOString(),
-      };
-      if (cloudEnabled) {
-        await supabase("POST", TABLE, [{ client_id: client, snapshot }]);
-      } else {
-        memory.set(client, snapshot);
-      }
+    if (url.pathname === "/sync" && req.method === "GET") {
+      const space = cleanSpace(url.searchParams.get("space"));
+      if (!space) return send(res, 400, { error: "space مطلوب" });
+      const current = await loadSpace(space);
+      if (!current) return send(res, 200, { empty: true, rev: 0, files: {} });
+      return send(res, 200, { rev: current.rev, files: current.files, updated_at: current.updated_at });
+    }
+
+    if (url.pathname === "/sync/history" && req.method === "GET") {
+      const space = cleanSpace(url.searchParams.get("space"));
+      if (!space) return send(res, 400, { error: "space مطلوب" });
+      const limit = Math.min(Number(url.searchParams.get("limit")) || 20, 100);
+      const rows = await historyOf(space, limit);
       return send(res, 200, {
-        ok: true,
-        storage: cloudEnabled ? "supabase" : "memory",
-        skills: snapshot.skills.length,
-        lessons: snapshot.lessons.length,
+        space,
+        revisions: rows.map((r) => ({
+          rev: r.rev,
+          device: r.device,
+          created_at: r.created_at,
+          files: Object.keys(r.files || {}),
+        })),
       });
     }
 
-    if (url.pathname === "/sync" && req.method === "GET") {
-      const client = url.searchParams.get("client") || "default";
-      if (cloudEnabled) {
-        const rows = await supabase(
-          "GET",
-          `${TABLE}?client_id=eq.${encodeURIComponent(client)}&select=snapshot`,
-        );
-        return send(res, 200, rows?.[0]?.snapshot ?? { empty: true });
+    if (url.pathname === "/sync/at" && req.method === "GET") {
+      const space = cleanSpace(url.searchParams.get("space"));
+      const rev = Number(url.searchParams.get("rev"));
+      if (!space || !Number.isFinite(rev)) return send(res, 400, { error: "space و rev مطلوبان" });
+      const rows = await historyAt(space, rev);
+      if (!rows.length) return send(res, 404, { error: "لا توجد هذه النسخة" });
+      return send(res, 200, { rev, files: rows[0].files, device: rows[0].device });
+    }
+
+    if (url.pathname === "/sync" && req.method === "POST") {
+      const body = await readBody(req);
+      const space = cleanSpace(body.space);
+      if (!space) return send(res, 400, { error: "space مطلوب" });
+
+      const files = body.files && typeof body.files === "object" ? body.files : null;
+      if (!files) return send(res, 400, { error: "files مطلوب" });
+      const names = Object.keys(files);
+      if (names.length > MAX_FILES) return send(res, 413, { error: `أكثر من ${MAX_FILES} ملف` });
+      if (JSON.stringify(files).length > MAX_BYTES) {
+        return send(res, 413, { error: "الحمولة أكبر من الحد" });
       }
-      return send(res, 200, memory.get(client) ?? { empty: true });
+
+      const baseRev = Number.isFinite(Number(body.base_rev)) ? Number(body.base_rev) : null;
+      const device = String(body.device || "unknown").slice(0, 64);
+
+      // Supabase path: the decision lives in Postgres, under the row lock.
+      if (cloudEnabled) {
+        const out = await rpcPush(space, baseRev, device, files);
+        if (out.error === "stale") {
+          return send(res, 409, { error: "stale", rev: out.rev, hint: "سحب ثم دمج ثم إعادة المحاولة" });
+        }
+        if (out.error) return send(res, 400, { error: out.error });
+        return send(res, 200, {
+          ok: true,
+          rev: out.rev,
+          storage: "supabase",
+          files: Object.keys(out.files || {}).length,
+          written: names.length,
+          at: new Date().toISOString(),
+        });
+      }
+
+      // In-memory fallback: same rules, so the two paths cannot drift apart in behaviour.
+      const current = await loadSpace(space);
+      const currentRev = current ? Number(current.rev) : 0;
+      if (baseRev === null && currentRev !== 0) {
+        return send(res, 409, {
+          error: "stale",
+          rev: currentRev,
+          hint: "الفضاء ليس فارغًا — اسحب أولًا ثم ادمج",
+        });
+      }
+      if (baseRev !== null && baseRev !== currentRev) {
+        return send(res, 409, { error: "stale", rev: currentRev, hint: "سحب ثم دمج ثم إعادة المحاولة" });
+      }
+      const merged = { ...(current?.files || {}) };
+      for (const [name, value] of Object.entries(files)) {
+        if (value === null || value === undefined) delete merged[name];
+        else merged[name] = value;
+      }
+      const rev = currentRev + 1;
+      await saveSpace(space, rev, merged, device);
+      await saveHistory(space, rev, merged, device);
+      return send(res, 200, {
+        ok: true,
+        rev,
+        storage: "memory",
+        files: Object.keys(merged).length,
+        written: names.length,
+        at: new Date().toISOString(),
+      });
     }
 
     return send(res, 404, { error: "not found" });

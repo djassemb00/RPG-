@@ -197,6 +197,14 @@ class SettingsStore(private val store: JsonStore) {
         get() = json().optString("cloud_token")
         set(value) = put("cloud_token", value.trim())
 
+    /**
+     * Sync without being asked. On by default once the cloud is configured: the user asked
+     * for "don't forget my data", which is a standing instruction, not a button press.
+     */
+    var autoSync: Boolean
+        get() = json().optBoolean("auto_sync", true)
+        set(value) = put("auto_sync", value)
+
     /** Stable per-install id so several devices can share one cloud brain. */
     var cloudClientId: String
         get() = json().optString("cloud_client").ifBlank { "primary" }

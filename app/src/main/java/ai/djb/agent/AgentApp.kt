@@ -232,6 +232,9 @@ class AgentApp : Application() {
 
         // Re-arm anything scheduled; cheap and idempotent.
         runCatching { ai.djb.agent.services.TaskScheduler.scheduleAll(this) }
+        // Automatic sync is armed here rather than only when the user opens the cloud
+        // screen: a feature that requires being remembered is not automatic.
+        runCatching { ai.djb.agent.services.TaskScheduler.scheduleSync(this, settings.autoSync) }
     }
 
     /**

@@ -55,6 +55,32 @@ object TaskScheduler {
     }
 
     /**
+     * Automatic cross-device sync.
+     *
+     * "Don't forget me" is a promise about time, not about a button: a user who never opens
+     * the cloud screen must still get their learning off the phone. So this runs on a
+     * 6-hour cadence — frequent enough that a lost phone costs hours rather than weeks,
+     * rare enough that it costs almost nothing in battery or quota.
+     *
+     * Network is required and the retry is exponential, because a sync attempted on a dead
+     * connection cannot succeed and must not be treated as a data event.
+     */
+    private const val SYNC_WORK = "agent_cloud_sync"
+
+    fun scheduleSync(context: Context, enabled: Boolean) {
+        val wm = WorkManager.getInstance(context)
+        if (!enabled) {
+            wm.cancelUniqueWork(SYNC_WORK)
+            return
+        }
+        val request = PeriodicWorkRequestBuilder<SyncWorker>(6, TimeUnit.HOURS)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
+            .build()
+        wm.enqueueUniquePeriodicWork(SYNC_WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
+    }
+
+    /**
      * Arms the night shift.
      *
      * Fifteen minutes is WorkManager's floor and also exactly the grace period the owner
@@ -219,5 +245,34 @@ class BootReceiver : BroadcastReceiver() {
         if (action == Intent.ACTION_BOOT_COMPLETED || action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             runCatching { TaskScheduler.scheduleAll(context) }
         }
+    }
+}
+
+/**
+ * The automatic sync tick.
+ *
+ * It reports what happened into the log so the promise is auditable: if the app says it
+ * remembers across devices, there must be a line saying when it last did so. A failed sync
+ * is logged as a failure and retried by WorkManager — never silently counted as success,
+ * because "no news" is exactly how the earlier backup gap stayed invisible for so long.
+ */
+class SyncWorker(
+    appContext: Context,
+    params: WorkerParameters,
+) : CoroutineWorker(appContext, params) {
+
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        val app = applicationContext as AgentApp
+        if (!app.settings.autoSync || !app.cloud.isConfigured()) return@withContext Result.success()
+
+        val report = ai.djb.agent.core.SyncEngine(app.store, app.settings, app.cloud).sync()
+        app.bus.emit(
+            ai.djb.agent.core.AgentEvent.Log(
+                if (report.ok) "مزامنة تلقائية: ${report.message}" else "مزامنة تلقائية فشلت: ${report.message}"
+            )
+        )
+        // A refusal is a race, not a broken server: ask WorkManager for another attempt
+        // rather than waiting six hours with stale state.
+        if (report.ok) Result.success() else Result.retry()
     }
 }

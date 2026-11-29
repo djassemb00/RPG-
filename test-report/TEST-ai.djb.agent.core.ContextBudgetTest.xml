@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="ai.djb.agent.core.ContextBudgetTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-11-29T10:09:39" hostname="runnervm3lb7s" time="0.08">
+<testsuite name="ai.djb.agent.core.ContextBudgetTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-11-29T13:20:35" hostname="runnervm3lb7s" time="0.075">
   <properties/>
   <testcase name="the newest tool results are never elided" classname="ai.djb.agent.core.ContextBudgetTest" time="0.024"/>
-  <testcase name="the current task survives when an older conversation is replayed first" classname="ai.djb.agent.core.ContextBudgetTest" time="0.007"/>
-  <testcase name="arabic is estimated far more densely than the flat chars-over-four rule" classname="ai.djb.agent.core.ContextBudgetTest" time="0.0"/>
-  <testcase name="every tool call in a kept assistant turn still has its reply" classname="ai.djb.agent.core.ContextBudgetTest" time="0.002"/>
-  <testcase name="the explanation says what was actually done" classname="ai.djb.agent.core.ContextBudgetTest" time="0.01"/>
-  <testcase name="fitting is deterministic" classname="ai.djb.agent.core.ContextBudgetTest" time="0.005"/>
-  <testcase name="the most recent turns are kept even under a tiny budget" classname="ai.djb.agent.core.ContextBudgetTest" time="0.005"/>
+  <testcase name="the current task survives when an older conversation is replayed first" classname="ai.djb.agent.core.ContextBudgetTest" time="0.012"/>
+  <testcase name="arabic is estimated far more densely than the flat chars-over-four rule" classname="ai.djb.agent.core.ContextBudgetTest" time="0.001"/>
+  <testcase name="every tool call in a kept assistant turn still has its reply" classname="ai.djb.agent.core.ContextBudgetTest" time="0.001"/>
+  <testcase name="the explanation says what was actually done" classname="ai.djb.agent.core.ContextBudgetTest" time="0.009"/>
+  <testcase name="fitting is deterministic" classname="ai.djb.agent.core.ContextBudgetTest" time="0.003"/>
+  <testcase name="the most recent turns are kept even under a tiny budget" classname="ai.djb.agent.core.ContextBudgetTest" time="0.006"/>
   <testcase name="old tool results are elided and the marker is honest" classname="ai.djb.agent.core.ContextBudgetTest" time="0.004"/>
-  <testcase name="ascii is estimated near four characters per token" classname="ai.djb.agent.core.ContextBudgetTest" time="0.0"/>
-  <testcase name="a conversation inside the budget is returned untouched" classname="ai.djb.agent.core.ContextBudgetTest" time="0.001"/>
-  <testcase name="an impossible budget does not crash and reports honestly" classname="ai.djb.agent.core.ContextBudgetTest" time="0.004"/>
-  <testcase name="the system prompt and the original task survive any trim" classname="ai.djb.agent.core.ContextBudgetTest" time="0.009"/>
-  <testcase name="trimming never leaves an orphan tool reply" classname="ai.djb.agent.core.ContextBudgetTest" time="0.007"/>
+  <testcase name="ascii is estimated near four characters per token" classname="ai.djb.agent.core.ContextBudgetTest" time="0.001"/>
+  <testcase name="a conversation inside the budget is returned untouched" classname="ai.djb.agent.core.ContextBudgetTest" time="0.0"/>
+  <testcase name="an impossible budget does not crash and reports honestly" classname="ai.djb.agent.core.ContextBudgetTest" time="0.001"/>
+  <testcase name="the system prompt and the original task survive any trim" classname="ai.djb.agent.core.ContextBudgetTest" time="0.003"/>
+  <testcase name="trimming never leaves an orphan tool reply" classname="ai.djb.agent.core.ContextBudgetTest" time="0.005"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

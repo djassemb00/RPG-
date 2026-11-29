@@ -129,7 +129,7 @@ fun CloudScreen(
                     onClick = onPush,
                     enabled = !state.busy && state.url.isNotBlank(),
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("ادفع مهاراتي ودروسي للسحابة") }
+                ) { Text("زامن الآن (دفع + استقبال)") }
             }
 
             if (state.message != null) {
