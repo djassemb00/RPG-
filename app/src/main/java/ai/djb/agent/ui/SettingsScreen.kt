@@ -51,6 +51,9 @@ fun SettingsScreen(
     onResetPupil: () -> Unit = {},
     onToggleLocalModel: (Boolean) -> Unit = {},
     onChooseLocalModel: (String) -> Unit = {},
+    onInstallEngine: (String) -> Unit = {},
+    onRollbackEngine: () -> Unit = {},
+    onUninstallEngine: () -> Unit = {},
 ) {
     var name by remember(state.agentName) { mutableStateOf(state.agentName) }
     var autonomy by remember(state.autonomy) { mutableStateOf(state.autonomy) }
@@ -66,6 +69,8 @@ fun SettingsScreen(
     var review by remember(state.pupilReview) { mutableStateOf(state.pupilReview) }
     var confirmReset by remember { mutableStateOf(false) }
     var localModel by remember(state.localModelEnabled) { mutableStateOf(state.localModelEnabled) }
+    var engineUrl by remember { mutableStateOf("") }
+    var confirmUninstallEngine by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -244,6 +249,55 @@ fun SettingsScreen(
         item {
             Column(Modifier.fillMaxWidth()) {
                 MonoLabel(state.localReport.ifBlank { "لم يُقس بعد." })
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth()) {
+                MonoLabel("محرّك التشغيل: ${state.engineVersion.ifBlank { "غير مثبّت" }}")
+                Spacer(Modifier.height(4.dp))
+                MonoLabel(ai.djb.agent.core.EngineBundle.consent)
+                Spacer(Modifier.height(6.dp))
+                MonoLabel(state.engineBusy ?: "ألصق رابط حزمة المحرّك من إصدارات GitHub:")
+                Spacer(Modifier.height(4.dp))
+                OutlinedTextField(
+                    value = engineUrl,
+                    onValueChange = { engineUrl = it },
+                    label = { Text("https://github.com/…/engine-x.zip") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(6.dp))
+                Row {
+                    Button(
+                        onClick = { onInstallEngine(engineUrl) },
+                        // Disabled while a download runs: two concurrent installs would
+                        // race for the same staging directory and prune each other's files.
+                        enabled = state.engineBusy == null,
+                    ) { Text(if (state.engineVersion.isBlank()) "ثبّت المحرّك" else "حدّث المحرّك") }
+
+                    if (state.engineRollback.isNotBlank()) {
+                        Spacer(Modifier.padding(start = 8.dp))
+                        TextButton(onClick = { onRollbackEngine() }) {
+                            Text("ارجع إلى ${state.engineRollback}", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+                if (state.engineVersion.isNotBlank()) {
+                    if (!confirmUninstallEngine) {
+                        TextButton(onClick = { confirmUninstallEngine = true }) {
+                            Text("أزل المحرّك", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    } else {
+                        // Two taps: removing the engine breaks the model's offline mode, and
+                        // the owner should not discover that after the fact.
+                        TextButton(onClick = {
+                            confirmUninstallEngine = false
+                            onUninstallEngine()
+                        }) {
+                            Text("تأكيد الإزالة", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
             }
         }
         item {

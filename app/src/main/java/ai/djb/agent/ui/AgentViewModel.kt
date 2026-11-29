@@ -100,6 +100,12 @@ data class UiState(
     val localReport: String = "",
     /** A model id the owner picked, or empty. */
     val localModelId: String = "",
+    /** Installed engine version, or empty when nothing is installed. */
+    val engineVersion: String = "",
+    /** Whether a rollback target exists. */
+    val engineRollback: String = "",
+    /** Progress text while an engine download runs; null when idle. */
+    val engineBusy: String? = null,
     val autoLearn: Boolean = true,
     val cloudConfigured: Boolean = false,
     val soulBorn: Boolean = false,
@@ -187,6 +193,15 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
                 ai.djb.agent.core.LocalModelStore(app.store).state().modelId
             }.getOrDefault(""),
             localReport = runCatching { localModelReport() }.getOrDefault(""),
+            engineVersion = runCatching {
+                ai.djb.agent.core.EngineInstaller(app.store)
+                    .installed().takeIf { app.engineInstalled() }?.version.orEmpty()
+            }.getOrDefault(""),
+            engineRollback = runCatching {
+                val eng = ai.djb.agent.core.EngineInstaller(app.store)
+                val st = eng.installed()
+                if (ai.djb.agent.core.EngineBundle.rollbackAvailable(st)) st.previousVersion else ""
+            }.getOrDefault(""),
             autoLearn = s.autoLearn,
             cloud = _state.value.cloud.copy(
                 url = s.cloudUrl,
@@ -379,12 +394,81 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
                 else "الملف: ${verified.exceptionOrNull()?.message}"
             )
         }
-        if (!app.localRuntime.available()) {
-            appendLine()
-            appendLine(ai.djb.agent.core.LocalRuntime.Absent.notInstalledNote)
+        appendLine()
+        val engine = ai.djb.agent.core.EngineInstaller(app.store)
+        val engineState = engine.installed()
+        if (app.engineInstalled()) {
+            appendLine("المحرّك: ${engineState.version} ✓")
+            if (ai.djb.agent.core.EngineBundle.rollbackAvailable(engineState)) {
+                appendLine("تراجع متاح إلى ${engineState.previousVersion}")
+            }
+        } else {
+            appendLine("المحرّك: غير مثبّت — لن يعمل النموذج بلا إنترنت قبل تثبيته.")
         }
         appendLine()
         append(ai.djb.agent.core.LocalModel.honestyNote)
+    }
+
+    /**
+     * Downloads and installs the engine bundle.
+     *
+     * HIGH risk, so it is a deliberate action with a shown URL rather than an automatic
+     * check. Native code that runs with the app's own permissions is not something that
+     * should appear on its own.
+     */
+    fun installEngine(url: String) {
+        if (url.isBlank()) {
+            noteVoice("ألصق رابط حزمة المحرّك من إصدارات GitHub أولًا.")
+            return
+        }
+        ai.djb.agent.core.EngineBundle.originAllowed(url)?.let {
+            noteVoice(it)
+            return
+        }
+        _state.value = _state.value.copy(engineBusy = "أنزّل المحرّك…")
+        viewModelScope.launch {
+            val result = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val installer = ai.djb.agent.core.EngineInstaller(app.store)
+                val download = installer.download(url) { done, total ->
+                    val pct = if (total > 0) " (${done * 100 / total}%)" else ""
+                    _state.value = _state.value.copy(
+                        engineBusy = "أنزّل المحرّك… ${done / (1024 * 1024)}MB$pct"
+                    )
+                }
+                if (download.isFailure) {
+                    return@withContext download.exceptionOrNull()?.message.orEmpty()
+                }
+                val abis = android.os.Build.SUPPORTED_ABIS.toList()
+                val installed = installer.installFrom(download.getOrThrow(), abis)
+                download.getOrThrow().delete()
+                installed.fold(
+                    onSuccess = { "ثُبّت المحرّك ${it.version}." },
+                    onFailure = { "لم يُثبّت: ${it.message}. النسخة السابقة لم تُمسّ." },
+                )
+            }
+            _state.value = _state.value.copy(engineBusy = null)
+            noteVoice(result)
+            refreshSettings()
+        }
+    }
+
+    /** Steps back to the previous engine, for a build that loads and then misbehaves. */
+    fun rollbackEngine() {
+        val result = ai.djb.agent.core.EngineInstaller(app.store).rollback()
+        noteVoice(
+            result.fold(
+                onSuccess = { "رجعت إلى المحرّك ${it.version}." },
+                onFailure = { "لم أتراجع: ${it.message}" },
+            )
+        )
+        refreshSettings()
+    }
+
+    /** Removes the engine entirely; the model file is kept. */
+    fun uninstallEngine() {
+        ai.djb.agent.core.EngineInstaller(app.store).uninstall()
+        noteVoice("أزلت المحرّك. النموذج المحلي لن يعمل حتى تعيد تثبيته.")
+        refreshSettings()
     }
 
     /** Turns the local model on or off, and states the cost of each direction. */

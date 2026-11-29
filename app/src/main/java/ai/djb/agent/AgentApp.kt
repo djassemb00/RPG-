@@ -195,7 +195,9 @@ class AgentApp : Application() {
                     pupilLessons = pupilStore.lessons().size,
                     localModelChosen = localModelStore().state().modelId.isNotBlank(),
                     localModelVerified = localModelStore().verify(),
-                    localEngineInstalled = localRuntime.available(),
+                    // available() asks the native loader, so a bundle whose library is
+                    // missing reads as not installed instead of optimistically true.
+                    localEngineInstalled = runCatching { localRuntime.available() }.getOrDefault(false),
                 )
             )
         }
@@ -247,12 +249,26 @@ class AgentApp : Application() {
     /**
      * The inference engine.
      *
-     * [ai.djb.agent.core.LocalRuntime.Absent] is the honest default: this build ships no
-     * native engine, so the app must behave as if none exists rather than pretend one does.
-     * Replacing this value is the single change an engine drop-in needs.
+     * Deliberately lazy: constructing it reads no files, and the native library is only
+     * loaded when a model question actually arrives. An app that loads 40MB of native code
+     * on every cold start, for a feature the owner may never enable, is an app that feels
+     * slow for no visible reason.
+     *
+     * [JniLlamaRuntime.loadOutcome] is the source of truth: no engine installed means it
+     * reports why, and the caller falls back to the provider exactly as before.
      */
-    val localRuntime: ai.djb.agent.core.LocalRuntime =
-        ai.djb.agent.core.LocalRuntime.Absent()
+    private val engineInstaller by lazy { ai.djb.agent.core.EngineInstaller(store) }
+
+    val localRuntime: ai.djb.agent.core.LocalRuntime by lazy {
+        ai.djb.agent.core.JniLlamaRuntime(
+            installer = engineInstaller,
+            modelStore = localModelStore(),
+            deviceAbis = android.os.Build.SUPPORTED_ABIS.toList(),
+        )
+    }
+
+    /** Whether a native engine bundle is installed and its library present. */
+    fun engineInstalled(): Boolean = runCatching { engineInstaller.liveDir() != null }.getOrDefault(false)
 
     /** Aggregate run metrics, for the night shift's autonomy decision. */
     fun metricsSummary(): ai.djb.agent.core.RunMetrics.Summary =
