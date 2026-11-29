@@ -44,7 +44,7 @@ interface SyncTransport {
 
 /** Real transport: the existing worker client. */
 class CloudTransport(private val cloud: CloudBridge) : SyncTransport {
-    override fun isConfigured(): Boolean = transport.isConfigured()
+    override fun isConfigured(): Boolean = cloud.isConfigured()
     override fun pull(space: String): JSONObject? = cloud.pullState(space)
     override fun push(space: String, baseRev: Int, device: String, files: JSONObject) =
         cloud.pushState(space, baseRev, device, files)

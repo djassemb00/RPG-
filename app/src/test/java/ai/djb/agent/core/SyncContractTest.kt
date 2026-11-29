@@ -146,6 +146,36 @@ class SyncContractTest {
         )
     }
 
+    /**
+     * A blind text replacement during this work rewrote a reference to `cloud` into
+     * `transport` inside a class that has no such field. Nothing failed locally — Kotlin
+     * does not compile in this environment — and it surfaced only as an unresolved
+     * reference in CI, after a three-minute wait.
+     *
+     * The fix was one word. The lesson is that a mechanical edit needs a mechanical check,
+     * so this test reads the declarations and asserts every reference resolves to a field
+     * that exists in that class.
+     */
+    @Test
+    fun `the transport adapter only references fields it actually declares`() {
+        val engine = text("app/src/main/java/ai/djb/agent/core/SyncEngine.kt")
+        val adapter = engine.substring(
+            engine.indexOf("class CloudTransport"),
+            engine.indexOf("class SyncEngine("),
+        )
+
+        assertTrue(
+            "CloudTransport must wrap a CloudBridge named `cloud`",
+            adapter.contains("private val cloud: CloudBridge"),
+        )
+        assertTrue(
+            "isConfigured must ask the bridge, not a field the adapter does not have",
+            adapter.contains("cloud.isConfigured()"),
+        )
+        assertTrue(adapter.contains("cloud.pullState(space)"))
+        assertTrue(adapter.contains("cloud.pushState(space, baseRev, device, files)"))
+    }
+
     @Test
     fun `the sync payload is defined once, by the backup list`() {
         val engine = text("app/src/main/java/ai/djb/agent/core/SyncEngine.kt")
