@@ -240,6 +240,18 @@ fun AgentRoot(app: AgentApp) {
                         vm.setNightShiftEnabled(enabled)
                         settingsVersion++
                     },
+                    onTogglePupil = { enabled ->
+                        vm.setPupilEnabled(enabled)
+                        settingsVersion++
+                    },
+                    onTogglePupilReview = { enabled ->
+                        vm.setPupilReview(enabled)
+                        settingsVersion++
+                    },
+                    onResetPupil = {
+                        vm.resetPupil()
+                        settingsVersion++
+                    },
                 )
                 Tab.BACKUP -> {
                     // Storage Access Framework: the user picks where the file goes,

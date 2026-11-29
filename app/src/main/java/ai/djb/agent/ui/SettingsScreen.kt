@@ -46,6 +46,9 @@ fun SettingsScreen(
     onEnableAccessibility: () -> Unit,
     onToggleBackground: (Boolean) -> Unit = {},
     onToggleNightShift: (Boolean) -> Unit = {},
+    onTogglePupil: (Boolean) -> Unit = {},
+    onTogglePupilReview: (Boolean) -> Unit = {},
+    onResetPupil: () -> Unit = {},
 ) {
     var name by remember(state.agentName) { mutableStateOf(state.agentName) }
     var autonomy by remember(state.autonomy) { mutableStateOf(state.autonomy) }
@@ -57,6 +60,9 @@ fun SettingsScreen(
     var speak by remember(state.speakReplies) { mutableStateOf(state.speakReplies) }
     var background by remember(state.backgroundService) { mutableStateOf(state.backgroundService) }
     var night by remember(state.nightShift) { mutableStateOf(state.nightShift) }
+    var pupil by remember(state.pupilEnabled) { mutableStateOf(state.pupilEnabled) }
+    var review by remember(state.pupilReview) { mutableStateOf(state.pupilReview) }
+    var confirmReset by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -151,6 +157,74 @@ fun SettingsScreen(
                     MonoLabel("استخلاص درس من كل مهمة ناجحة بعد انتهائها (بلا تأخير عليك).")
                 }
                 Switch(checked = autoLearn, onCheckedChange = { autoLearn = it })
+            }
+        }
+        item {
+            Text(
+                "المعلّم والتلميذ",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            MonoLabel(
+                "المزوّدون معلّمون: كل إجابة ناجحة تصبح درسًا، والتلميذ يجيب منها بلا استدعاء مزوّد. " +
+                    "ثم يعودون مشرفين يراجعون إجاباته حتى النضج."
+            )
+        }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("أجب من ذاكرتي أولًا", style = MaterialTheme.typography.labelLarge)
+                    MonoLabel(
+                        "عند وجود درس مطابق، أجيب بلا مزوّد. بلا مطابقة، يذهب السؤال للمعلّم دائمًا."
+                    )
+                }
+                Switch(
+                    checked = pupil,
+                    onCheckedChange = {
+                        pupil = it
+                        onTogglePupil(it)
+                    },
+                )
+            }
+        }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("مراجعة المشرف", style = MaterialTheme.typography.labelLarge)
+                    MonoLabel("المزوّد يصحّح إجاباتي وحدي. إيقافها يجمّد المرحلة: لا تقييم، لا استقلال.")
+                }
+                Switch(
+                    checked = review,
+                    onCheckedChange = {
+                        review = it
+                        onTogglePupilReview(it)
+                    },
+                )
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth()) {
+                MonoLabel(state.pupilReport.ifBlank { "لا حالة بعد: لم تحدث مراجعة." })
+                Spacer(Modifier.height(4.dp))
+                MonoLabel(
+                    ai.djb.agent.core.Mentorship.honestyNote,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(6.dp))
+                if (!confirmReset) {
+                    TextButton(onClick = { confirmReset = true }) {
+                        Text("تجاهل كل ما تعلّمته")
+                    }
+                } else {
+                    // Two taps, and the second one says what it does. Forgetting the whole
+                    // repertoire is cheap to ask about and impossible to undo.
+                    TextButton(onClick = {
+                        confirmReset = false
+                        onResetPupil()
+                    }) {
+                        Text("تأكيد: انسَ كل الدروس", color = MaterialTheme.colorScheme.error)
+                    }
+                }
             }
         }
         item {

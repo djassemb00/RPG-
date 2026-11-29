@@ -37,11 +37,15 @@ class CapabilityAuditTest {
         backgroundRunning: Boolean = false,
         nightShiftEnabled: Boolean = false,
         nightShiftMode: NightShift.Mode? = null,
+        pupilEnabled: Boolean = true,
+        pupilPhase: Mentorship.Phase = Mentorship.Phase.STUDENT,
+        pupilLessons: Int = 0,
     ) = CapabilityAudit.Facts(
         providerConfigured, providerEnabled, providerFailing, accessibilityOn,
         shellAvailable, adbPaired, githubConfigured, workflowRegistered,
         hasRecognizer, microphoneGranted, speakEnabled,
         backgroundEnabled, backgroundRunning, nightShiftEnabled, nightShiftMode,
+        pupilEnabled, pupilPhase, pupilLessons,
     )
 
     private fun statusOf(f: CapabilityAudit.Facts, name: CapabilityAudit.Name) =
@@ -227,6 +231,7 @@ class CapabilityAuditTest {
             facts(
                 backgroundEnabled = true, backgroundRunning = true,
                 nightShiftEnabled = true, nightShiftMode = NightShift.Mode.PROPOSE,
+                pupilLessons = 12, pupilPhase = Mentorship.Phase.INDEPENDENT,
             )
         )
         assertTrue("with every capability enabled, nothing should be blocked: $report",
@@ -245,6 +250,38 @@ class CapabilityAuditTest {
         assertTrue("this scenario should block several capabilities", blocked.size >= 4)
         blocked.forEach {
             assertTrue("'${it.name.label}' must explain the missing step", it.missing.isNotBlank())
+        }
+    }
+
+    @Test
+    fun `mentorship is blocked when the pupil is switched off`() {
+        val f = facts(pupilEnabled = false, pupilLessons = 50, pupilPhase = Mentorship.Phase.MATURE)
+        val cap = CapabilityAudit.audit(f).first { it.name == CapabilityAudit.Name.MENTORSHIP }
+        assertEquals(CapabilityAudit.Status.BLOCKED, cap.status)
+        assertTrue("a blocked pupil must not claim it learns", cap.works.isBlank())
+    }
+
+    @Test
+    fun `a full memory alone never reads as independence`() {
+        // The whole point of the ladder: stored volume is not evidence. Four hundred
+        // lessons and a student phase still means the teacher answers.
+        val f = facts(pupilLessons = 400, pupilPhase = Mentorship.Phase.STUDENT)
+        val cap = CapabilityAudit.audit(f).first { it.name == CapabilityAudit.Name.MENTORSHIP }
+        assertEquals(CapabilityAudit.Status.PARTIAL, cap.status)
+        assertTrue("must say what still stands in the way", cap.missing.isNotBlank())
+    }
+
+    @Test
+    fun `mentorship is live only once a phase was actually reached`() {
+        listOf(Mentorship.Phase.INDEPENDENT, Mentorship.Phase.MATURE).forEach { phase ->
+            val f = facts(pupilLessons = 30, pupilPhase = phase)
+            val cap = CapabilityAudit.audit(f).first { it.name == CapabilityAudit.Name.MENTORSHIP }
+            assertEquals("at $phase the pupil answers alone", CapabilityAudit.Status.LIVE, cap.status)
+        }
+        listOf(Mentorship.Phase.STUDENT, Mentorship.Phase.APPRENTICE).forEach { phase ->
+            val f = facts(pupilLessons = 30, pupilPhase = phase)
+            val cap = CapabilityAudit.audit(f).first { it.name == CapabilityAudit.Name.MENTORSHIP }
+            assertEquals("at $phase the pupil is still learning", CapabilityAudit.Status.PARTIAL, cap.status)
         }
     }
 

@@ -82,6 +82,28 @@ class SettingsStore(private val store: JsonStore) {
         set(value) = put("foreground_running", value)
 
     /**
+     * Let the pupil answer from what it has learned, instead of always calling a provider.
+     *
+     * On by default because it costs nothing to leave on: with an empty memory it never
+     * matches anything, so every task still goes to the teacher. It only starts to matter
+     * once real lessons accumulate. See [Mentorship].
+     */
+    var pupilEnabled: Boolean
+        get() = json().optBoolean("pupil_enabled", true)
+        set(value) = put("pupil_enabled", value)
+
+    /**
+     * Ask the provider to grade the pupil's solo answers.
+     *
+     * This is the only source of the evidence independence is earned on. Turning it off
+     * stops the ladder entirely — the pupil keeps answering, but nothing is ever graded,
+     * so nothing is ever earned.
+     */
+    var pupilReview: Boolean
+        get() = json().optBoolean("pupil_review", true)
+        set(value) = put("pupil_review", value)
+
+    /**
      * Let the agent work on itself at night, when the phone is idle.
      *
      * Off by default, and the mode it runs in is decided by its own track record — never

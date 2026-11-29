@@ -6,6 +6,7 @@ import ai.djb.agent.tools.AdbTools
 import ai.djb.agent.tools.BackupTools
 import ai.djb.agent.tools.AppControlTools
 import ai.djb.agent.tools.MemoryTools
+import ai.djb.agent.tools.MentorshipTools
 import ai.djb.agent.tools.PatternTools
 import ai.djb.agent.tools.ScheduleTools
 import ai.djb.agent.tools.SelfBuildTools
@@ -157,6 +158,10 @@ class ToolRegistry(private val ctx: ToolContext) {
         register(SoulTools.LearnAbout())
         register(SoulTools.Promise_())
         register(SoulTools.KeepPromise())
+
+        // --- mentorship: what it learned from the teacher, and how well it is doing ---
+        register(MentorshipTools.PupilStatus())
+        register(MentorshipTools.PupilLessons())
 
         // --- growth: judge itself from its own record ---
         register(GrowthTools.Assess())
