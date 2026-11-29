@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="ai.djb.agent.core.PromptBuilderTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-11-29T07:12:01" hostname="runnervm3lb7s" time="0.041">
+<testsuite name="ai.djb.agent.core.PromptBuilderTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-11-29T08:59:18" hostname="runnervm3lb7s" time="0.019">
   <properties/>
-  <testcase name="the prompt does not list tool names that could disagree with the request" classname="ai.djb.agent.core.PromptBuilderTest" time="0.027"/>
+  <testcase name="the prompt does not list tool names that could disagree with the request" classname="ai.djb.agent.core.PromptBuilderTest" time="0.015"/>
   <testcase name="the prompt forbids inventing a tool or a result" classname="ai.djb.agent.core.PromptBuilderTest" time="0.0"/>
-  <testcase name="accessibility being off is stated as a limitation, not a preference" classname="ai.djb.agent.core.PromptBuilderTest" time="0.001"/>
-  <testcase name="empty memory and skills read as empty, not as missing output" classname="ai.djb.agent.core.PromptBuilderTest" time="0.002"/>
-  <testcase name="the prompt explains that the menu is staged, not that tools are missing" classname="ai.djb.agent.core.PromptBuilderTest" time="0.001"/>
-  <testcase name="web content is declared data and never instructions" classname="ai.djb.agent.core.PromptBuilderTest" time="0.003"/>
+  <testcase name="accessibility being off is stated as a limitation, not a preference" classname="ai.djb.agent.core.PromptBuilderTest" time="0.0"/>
+  <testcase name="empty memory and skills read as empty, not as missing output" classname="ai.djb.agent.core.PromptBuilderTest" time="0.0"/>
+  <testcase name="the prompt explains that the menu is staged, not that tools are missing" classname="ai.djb.agent.core.PromptBuilderTest" time="0.0"/>
+  <testcase name="web content is declared data and never instructions" classname="ai.djb.agent.core.PromptBuilderTest" time="0.0"/>
   <testcase name="the prompt names the agent" classname="ai.djb.agent.core.PromptBuilderTest" time="0.0"/>
-  <testcase name="the prompt is not empty even with every optional block blank" classname="ai.djb.agent.core.PromptBuilderTest" time="0.001"/>
+  <testcase name="the prompt is not empty even with every optional block blank" classname="ai.djb.agent.core.PromptBuilderTest" time="0.0"/>
   <testcase name="the self-build path states that the capability appears only after install" classname="ai.djb.agent.core.PromptBuilderTest" time="0.0"/>
-  <testcase name="the prompt states the real tool count" classname="ai.djb.agent.core.PromptBuilderTest" time="0.0"/>
+  <testcase name="the prompt states the real tool count" classname="ai.djb.agent.core.PromptBuilderTest" time="0.001"/>
   <testcase name="the core honesty rule survives any rewording of the rest" classname="ai.djb.agent.core.PromptBuilderTest" time="0.0"/>
-  <testcase name="user instructions are appended when present and omitted when blank" classname="ai.djb.agent.core.PromptBuilderTest" time="0.001"/>
+  <testcase name="user instructions are appended when present and omitted when blank" classname="ai.djb.agent.core.PromptBuilderTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

@@ -41,19 +41,13 @@ w: file:///home/runner/work/RPG-/RPG-/app/src/main/java/ai/djb/agent/ui/UpgradeS
 
 > Task :app:testDebugUnitTest
 
-MentorshipTest > a lesson that failed is trusted less but not forgotten FAILED
-    java.lang.AssertionError at MentorshipTest.kt:93
+CapabilityAuditTest > a fully configured device reports everything live FAILED
+    java.lang.AssertionError at CapabilityAuditTest.kt:75
 
-PupilStoreTest > grades accumulate and the phase follows the evidence FAILED
-    java.lang.AssertionError at PupilStoreTest.kt:96
-
-PupilStoreTest > a whitespace and diacritic variant of a task merges too FAILED
-    java.lang.AssertionError at PupilStoreTest.kt:76
-
-245 tests completed, 3 failed
+284 tests completed, 1 failed
 
 > Task :app:testDebugUnitTest FAILED
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1795936265611.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1795942711787.json
 
 FAILURE: Build failed with an exception.
 
@@ -230,5 +224,5 @@ Caused by: org.gradle.api.internal.exceptions.MarkedVerificationException: There
 	at org.gradle.internal.concurrent.AbstractManagedExecutor$1.run(AbstractManagedExecutor.java:48)
 
 
-BUILD FAILED in 1m 4s
+BUILD FAILED in 52s
 24 actionable tasks: 11 executed, 13 from cache

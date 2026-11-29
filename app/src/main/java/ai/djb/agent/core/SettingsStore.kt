@@ -104,6 +104,17 @@ class SettingsStore(private val store: JsonStore) {
         set(value) = put("pupil_review", value)
 
     /**
+     * Answer from an on-device model when one is installed and verified.
+     *
+     * Off by default, and independent of [pupilEnabled]: the distilled memory costs nothing
+     * and cannot be wrong in the ways a small model can, so the two switches are separate
+     * decisions rather than one.
+     */
+    var localModelEnabled: Boolean
+        get() = json().optBoolean("local_model_enabled", false)
+        set(value) = put("local_model_enabled", value)
+
+    /**
      * Let the agent work on itself at night, when the phone is idle.
      *
      * Off by default, and the mode it runs in is decided by its own track record — never

@@ -193,6 +193,9 @@ class AgentApp : Application() {
                     pupilEnabled = settings.pupilEnabled,
                     pupilPhase = pupilStore.phase(),
                     pupilLessons = pupilStore.lessons().size,
+                    localModelChosen = localModelStore().state().modelId.isNotBlank(),
+                    localModelVerified = localModelStore().verify(),
+                    localEngineInstalled = localRuntime.available(),
                 )
             )
         }
@@ -237,6 +240,19 @@ class AgentApp : Application() {
      */
     private val pupilStore: ai.djb.agent.core.PupilStore
         get() = ai.djb.agent.core.PupilStore(store)
+
+    /** The model file on disk. Reads state on demand for the same reason [pupilStore] does. */
+    private fun localModelStore() = ai.djb.agent.core.LocalModelStore(store)
+
+    /**
+     * The inference engine.
+     *
+     * [ai.djb.agent.core.LocalRuntime.Absent] is the honest default: this build ships no
+     * native engine, so the app must behave as if none exists rather than pretend one does.
+     * Replacing this value is the single change an engine drop-in needs.
+     */
+    val localRuntime: ai.djb.agent.core.LocalRuntime =
+        ai.djb.agent.core.LocalRuntime.Absent()
 
     /** Aggregate run metrics, for the night shift's autonomy decision. */
     fun metricsSummary(): ai.djb.agent.core.RunMetrics.Summary =
