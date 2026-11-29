@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ai.djb.agent.core.VoicePolicyTest" tests="20" skipped="0" failures="0" errors="0" timestamp="2026-11-29T07:12:04" hostname="runnervm3lb7s" time="0.012">
+  <properties/>
+  <testcase name="an ordinary spoken reply allows a follow-up" classname="ai.djb.agent.core.VoicePolicyTest" time="0.003"/>
+  <testcase name="an arabic password mention is never spoken" classname="ai.djb.agent.core.VoicePolicyTest" time="0.0"/>
+  <testcase name="short text passes through unchanged apart from whitespace" classname="ai.djb.agent.core.VoicePolicyTest" time="0.0"/>
+  <testcase name="an ordinary arabic reply is spoken" classname="ai.djb.agent.core.VoicePolicyTest" time="0.001"/>
+  <testcase name="an empty reply is not spoken" classname="ai.djb.agent.core.VoicePolicyTest" time="0.0"/>
+  <testcase name="the word token alone is not treated as a secret" classname="ai.djb.agent.core.VoicePolicyTest" time="0.0"/>
+  <testcase name="markdown emphasis does not become noise" classname="ai.djb.agent.core.VoicePolicyTest" time="0.0"/>
+  <testcase name="a jwt is never spoken" classname="ai.djb.agent.core.VoicePolicyTest" time="0.001"/>
+  <testcase name="every error code produces a distinct, actionable sentence" classname="ai.djb.agent.core.VoicePolicyTest" time="0.001"/>
+  <testcase name="a permission error is not retried automatically" classname="ai.djb.agent.core.VoicePolicyTest" time="0.0"/>
+  <testcase name="silence is treated as a retry, not a breakage" classname="ai.djb.agent.core.VoicePolicyTest" time="0.0"/>
+  <testcase name="code fences are dropped rather than read aloud" classname="ai.djb.agent.core.VoicePolicyTest" time="0.0"/>
+  <testcase name="a missing microphone permission is reported as the user's decision" classname="ai.djb.agent.core.VoicePolicyTest" time="0.0"/>
+  <testcase name="a github token is never spoken" classname="ai.djb.agent.core.VoicePolicyTest" time="0.0"/>
+  <testcase name="the agent does not listen for a reply it refused to speak" classname="ai.djb.agent.core.VoicePolicyTest" time="0.0"/>
+  <testcase name="urls are replaced by a word, not spelled out" classname="ai.djb.agent.core.VoicePolicyTest" time="0.0"/>
+  <testcase name="an openai-style key is never spoken" classname="ai.djb.agent.core.VoicePolicyTest" time="0.0"/>
+  <testcase name="a bearer header is never spoken" classname="ai.djb.agent.core.VoicePolicyTest" time="0.0"/>
+  <testcase name="ordinary arabic speech about a key is not muted" classname="ai.djb.agent.core.VoicePolicyTest" time="0.0"/>
+  <testcase name="long text is cut at a sentence boundary" classname="ai.djb.agent.core.VoicePolicyTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

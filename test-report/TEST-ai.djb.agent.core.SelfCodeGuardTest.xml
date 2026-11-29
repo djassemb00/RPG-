@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="ai.djb.agent.core.SelfCodeGuardTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-29T07:12:04" hostname="runnervm3lb7s" time="0.004">
+  <properties/>
+  <testcase name="signing and keystore files cannot be reached" classname="ai.djb.agent.core.SelfCodeGuardTest" time="0.002"/>
+  <testcase name="a normal new screen is allowed" classname="ai.djb.agent.core.SelfCodeGuardTest" time="0.0"/>
+  <testcase name="path traversal is refused even inside an allowed folder" classname="ai.djb.agent.core.SelfCodeGuardTest" time="0.0"/>
+  <testcase name="string resources and the manifest are writable for legitimate features" classname="ai.djb.agent.core.SelfCodeGuardTest" time="0.001"/>
+  <testcase name="the files that guard the agent are protected" classname="ai.djb.agent.core.SelfCodeGuardTest" time="0.0"/>
+  <testcase name="writes outside the app sources are refused" classname="ai.djb.agent.core.SelfCodeGuardTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
