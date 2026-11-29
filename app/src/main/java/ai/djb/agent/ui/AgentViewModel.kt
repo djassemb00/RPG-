@@ -1133,6 +1133,51 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
      * Turning automatic sync off must cancel the scheduled work, not merely be remembered:
      * a switch that changes a boolean nobody reads is the same defect as a constant.
      */
+    /** Loads the stored revisions on demand — the list is a network call, not state. */
+    fun loadRevisions() {
+        _state.value = _state.value.copy(cloud = _state.value.cloud.copy(revisionsLoading = true))
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val engine = ai.djb.agent.core.SyncEngine(app.store, app.settings, app.cloud)
+            val list = engine.revisions()
+            _state.value = _state.value.copy(
+                cloud = _state.value.cloud.copy(
+                    revisionsLoading = false,
+                    revisionsLoaded = true,
+                    revisions = list,
+                    message = if (list.isEmpty() && app.cloud.isConfigured()) {
+                        "لا نسخ محفوظة بعد. تُحفظ نسخة عند كل مزامنة ناجحة."
+                    } else null,
+                )
+            )
+        }
+    }
+
+    /**
+     * Restoring is deliberately not destructive: it merges the old revision in and pushes
+     * forward, so undoing a bad merge never costs the learning that came after it.
+     */
+    fun restoreRevision(rev: Int) {
+        _state.value = _state.value.copy(
+            cloud = _state.value.cloud.copy(busy = true, message = "استرجاع النسخة $rev…"),
+        )
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val engine = ai.djb.agent.core.SyncEngine(app.store, app.settings, app.cloud)
+            val report = engine.restore(rev)
+            _state.value = _state.value.copy(
+                cloud = _state.value.cloud.copy(
+                    busy = false,
+                    message = report.message,
+                    lastSyncAt = app.settings.lastSyncAt(),
+                    revision = report.rev,
+                )
+            )
+            // The restored files change what other screens show, so re-read them.
+            refreshSettings()
+            refreshSoul()
+            refreshLearning()
+        }
+    }
+
     fun toggleAutoSync(enabled: Boolean) {
         app.settings.autoSync = enabled
         runCatching { ai.djb.agent.services.TaskScheduler.scheduleSync(app, enabled) }

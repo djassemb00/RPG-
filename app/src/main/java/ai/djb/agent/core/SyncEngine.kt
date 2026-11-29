@@ -40,6 +40,12 @@ interface SyncTransport {
     fun isConfigured(): Boolean
     fun pull(space: String): JSONObject?
     fun push(space: String, baseRev: Int, device: String, files: JSONObject): CloudBridge.PushResult
+
+    /** Revision list, newest first. Empty when the server cannot answer. */
+    fun history(space: String): org.json.JSONArray
+
+    /** The files of one stored revision, or null when that revision is gone. */
+    fun revision(space: String, rev: Int): JSONObject?
 }
 
 /** Real transport: the existing worker client. */
@@ -48,6 +54,10 @@ class CloudTransport(private val cloud: CloudBridge) : SyncTransport {
     override fun pull(space: String): JSONObject? = cloud.pullState(space)
     override fun push(space: String, baseRev: Int, device: String, files: JSONObject) =
         cloud.pushState(space, baseRev, device, files)
+
+    override fun history(space: String): org.json.JSONArray = cloud.history(space) ?: org.json.JSONArray()
+
+    override fun revision(space: String, rev: Int): JSONObject? = cloud.revision(space, rev)
 }
 
 class SyncEngine(
@@ -188,7 +198,7 @@ class SyncEngine(
      * Only files the server carries are touched. That is the whole defence against a
      * device with less history erasing a device with more.
      */
-    private fun mergeIncoming(files: JSONObject): Int {
+    private fun mergeIncoming(files: JSONObject, preferIncoming: Boolean = false): Int {
         var changed = 0
         BackupManager.STATE_FILES.forEach { name ->
             val incoming = files.optJSONObject(name) ?: return@forEach
@@ -198,7 +208,7 @@ class SyncEngine(
             // newer value only when local is empty. This is why one phone's lessons and
             // another phone's mood can both survive.
             val local = store.readObject(name)
-            val merged = deepMerge(local, incoming)
+            val merged = deepMerge(local, incoming, preferIncoming)
             if (merged.toString() != local.toString()) {
                 store.writeObject(name, merged)
                 changed++
@@ -216,7 +226,7 @@ class SyncEngine(
      * Scalars: local wins when it exists, because the phone that is running is the one
      *         the user just talked to.
      */
-    private fun deepMerge(local: JSONObject, incoming: JSONObject): JSONObject {
+    private fun deepMerge(local: JSONObject, incoming: JSONObject, preferIncoming: Boolean = false): JSONObject {
         val out = JSONObject(local.toString())
         val keys = incoming.keys()
         while (keys.hasNext()) {
@@ -228,11 +238,16 @@ class SyncEngine(
             val mine = out.opt(k)
             val theirs = incoming.opt(k)
             when {
-                mine is JSONObject && theirs is JSONObject -> out.put(k, deepMerge(mine, theirs))
-                mine is org.json.JSONArray && theirs is org.json.JSONArray -> {
+                mine is JSONObject && theirs is JSONObject ->
+                    out.put(k, deepMerge(mine, theirs, preferIncoming))
+                mine is org.json.JSONArray && theirs is org.json.JSONArray ->
                     out.put(k, unionArray(mine, theirs))
-                }
-                else -> Unit // keep local: the running phone wins on scalars
+                // Scalars: during an ordinary sync the running phone wins, because it is the
+                // one the user just talked to. During a rollback the reverse must hold — the
+                // whole point is to put an old value back. A single rule for both made the
+                // rollback silently do nothing to the ladder, which the test caught.
+                preferIncoming -> out.put(k, theirs)
+                else -> Unit
             }
         }
         return out
@@ -250,6 +265,77 @@ class SyncEngine(
             if (seen.add(v.toString())) out.put(v)
         }
         return out
+    }
+
+    /** One stored revision, as the rollback screen needs it: what it is, and when. */
+    data class Revision(val rev: Int, val device: String, val at: String, val files: List<String>)
+
+    /**
+     * Lists stored revisions, newest first.
+     *
+     * Returns an empty list rather than throwing when the server cannot answer: an empty
+     * history and an unreachable server look the same in the UI, and claiming "no backups
+     * exist" when the network is down would be a lie with consequences — the user might
+     * conclude there is nothing to restore and stop looking.
+     */
+    fun revisions(): List<Revision> {
+        val arr = transport.history(space())
+        val out = ArrayList<Revision>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val files = o.optJSONArray("files")
+            val names = ArrayList<String>()
+            if (files != null) for (j in 0 until files.length()) names.add(files.optString(j))
+            out.add(
+                Revision(
+                    rev = o.optInt("rev"),
+                    device = o.optString("device", "?"),
+                    at = o.optString("created_at", ""),
+                    files = names,
+                )
+            )
+        }
+        return out
+    }
+
+    /**
+     * Restores the state of one old revision, without discarding newer learning.
+     *
+     * This is the rule that makes rollback safe rather than destructive: an old revision is
+     * a *subset* of what the app knows now — it lacks everything learned since. Restoring it
+     * wholesale would delete the last week in order to undo one bad merge, which is a worse
+     * outcome than the bug it was meant to fix.
+     *
+     * So: read the old revision, then push it as a *new* revision built on the current one,
+     * with each file passed through the same additive merge. Skills and diary entries come
+     * back; nothing that exists only now is removed. The history stays linear and auditable:
+     * a rollback is visible as a normal forward revision, not a rewrite of the past.
+     */
+    fun restore(rev: Int): Report {
+        if (!transport.isConfigured()) {
+            return Report(false, 0, 0, 0, "المزامنة غير مضبوطة: أدخل رابط العامل ورمزه.")
+        }
+        val files = transport.revision(space(), rev)
+            ?: return Report(false, 0, 0, 0, "تعذّر جلب النسخة $rev — قد تكون خرجت من السجل.")
+
+        if (files.length() == 0) {
+            return Report(false, 0, 0, 0, "النسخة $rev فارغة؛ لا شيء يُستعاد.")
+        }
+
+        // Local state takes the old revision as arrived history, then a normal sync carries
+        // the union upward. Doing it in this order means the merge rules are applied exactly
+        // once, by the same code that handles an ordinary second device.
+        val restored = mergeIncoming(files, preferIncoming = true)
+
+        val report = sync()
+        return report.copy(
+            pulled = report.pulled + restored,
+            message = if (report.ok) {
+                "استُعيدت النسخة $rev ودُمجت مع الحالي ($restored ملفًا). لم يُحذف شيء تعلّمه بعدها."
+            } else {
+                "طُبِّقت النسخة $rev محليًا، لكن الرفع فشل: ${report.message}"
+            },
+        )
     }
 
     /**

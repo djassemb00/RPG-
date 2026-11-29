@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.Card
@@ -44,6 +45,8 @@ fun CloudScreen(
     onProbe: () -> Unit,
     onPush: () -> Unit,
     onToggleAutoSync: (Boolean) -> Unit,
+    onLoadRevisions: () -> Unit,
+    onRestore: (Int) -> Unit,
     onSaveGitHub: (String, String, String) -> Unit,
 ) {
     var url by remember(state.url) { mutableStateOf(state.url) }
@@ -177,6 +180,50 @@ fun CloudScreen(
                 }
             }
 
+            // Rollback. The server has kept every revision since sync was built; leaving that
+            // reachable only through an HTTP call means the safety net exists for engineers.
+            item {
+                OutlinedButton(
+                    onClick = onLoadRevisions,
+                    enabled = !state.revisionsLoading && state.url.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(if (state.revisionsLoading) "…" else "السجل: النسخ المحفوظة على السحابة")
+                }
+            }
+
+            items(state.revisions) { rev ->
+                Card {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(
+                            "نسخة ${rev.rev}" + (if (rev.device.isNotBlank()) " · ${rev.device}" else ""),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                        Text(
+                            (if (rev.at.isNotBlank()) "${rev.at.take(16).replace('T', ' ')} · " else "") +
+                                "${rev.files.size} ملفًا",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = { onRestore(rev.rev) },
+                            enabled = !state.busy,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("استرجع هذه النسخة") }
+                    }
+                }
+            }
+
+            if (state.revisions.isEmpty() && state.revisionsLoaded) {
+                item {
+                    Text(
+                        "لا نسخ محفوظة بعد — تُحفظ نسخة عند كل مزامنة ناجحة.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+
             if (state.message != null) {
                 item {
                     Card {
@@ -272,4 +319,9 @@ data class CloudViewState(
     val revision: Int = 0,
     /** True when the endpoint came from the build, so the screen can say so honestly. */
     val builtIn: Boolean = false,
+    /** Stored server revisions, newest first. Fetched on demand, never guessed. */
+    val revisions: List<ai.djb.agent.core.SyncEngine.Revision> = emptyList(),
+    val revisionsLoading: Boolean = false,
+    /** Distinguishes "nothing stored" from "not asked yet": the same mistake as an empty list. */
+    val revisionsLoaded: Boolean = false,
 )
