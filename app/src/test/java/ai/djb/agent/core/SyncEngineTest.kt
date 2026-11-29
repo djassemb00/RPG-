@@ -38,6 +38,22 @@ class SyncEngineTest {
 
         override fun isConfigured() = configured
 
+        val revisions = ArrayList<JSONObject>()
+
+        /** Full bodies per revision, kept separately because history exposes only names. */
+        private val bodies = HashMap<Int, JSONObject>()
+
+        override fun history(space: String): JSONArray {
+            val out = JSONArray()
+            // `forEach` on a list hands each revision to the lambda; building entries inside
+            // JSONArray().apply {} would make `it` the array and produce malformed rows.
+            revisions.asReversed().forEach { out.put(it) }
+            return out
+        }
+
+        override fun revision(space: String, rev: Int): JSONObject? =
+            bodies[rev]?.let { JSONObject(it.toString()) }
+
         override fun pull(space: String): JSONObject = JSONObject()
             .put("rev", rev)
             .put("files", JSONObject(files.toString()))
@@ -57,6 +73,19 @@ class SyncEngineTest {
             }
 
             rev++
+            // The real /sync/history returns file *names*, not file bodies. Storing the bodies
+            // here made the fake agree with a server that does not exist, which is how a mock
+            // turns into a false green test.
+            val names = JSONArray()
+            merged.keys().let { ks -> while (ks.hasNext()) names.put(ks.next()) }
+            revisions.add(
+                JSONObject()
+                    .put("rev", rev)
+                    .put("device", device)
+                    .put("created_at", "2026-01-01T00:00:00Z")
+                    .put("files", names),
+            )
+            bodies[rev] = JSONObject(merged.toString())
             // Rebuilding into a fresh object, then swapping, avoids mutating the map while
             // iterating its own keys — org.json throws ConcurrentModificationException there,
             // which is what made two of these tests fail for the wrong reason.
@@ -336,5 +365,135 @@ class SyncEngineTest {
         val reopened = JsonStore(dir)
         val at = SettingsStore(reopened).lastSyncAt()
         assertTrue("a restart must not erase the evidence of the last sync", at > 0)
+    }
+
+    // ---------------------------------------------------------------- rollback
+
+    @Test
+    fun `restoring an old revision brings a reset ladder back`() {
+        val server = FakeServer()
+        val (store, settings, _) = phone()
+
+        store.writeObject("pupil_phase.json", JSONObject().put("phase", "INDEPENDENT"))
+        store.writeObject("skills.json", JSONObject().put("a", 1).put("b", 2))
+        engine(store, settings, server).sync()
+        val good = server.rev
+
+        // A bad merge arrives: the ladder resets and a skill is lost.
+        store.writeObject("pupil_phase.json", JSONObject().put("phase", "STUDENT"))
+        store.writeObject("skills.json", JSONObject().put("a", 1))
+        engine(store, settings, server).sync()
+
+        val report = engine(store, settings, server).restore(good)
+
+        assertTrue("rollback must succeed: ${report.message}", report.ok)
+        assertEquals(
+            "the whole point of rollback is putting the old value back",
+            "INDEPENDENT",
+            store.readObject("pupil_phase.json").optString("phase"),
+        )
+        assertEquals(2, store.readObject("skills.json").optInt("b"))
+    }
+
+    /**
+     * The rule that makes rollback safe. An old revision is a subset of what the app knows
+     * now; restoring it wholesale would delete the week in order to undo one merge — a worse
+     * outcome than the bug. So the rollback merges and pushes forward.
+     */
+    @Test
+    fun `a rollback never deletes learning that came after it`() {
+        val server = FakeServer()
+        val (store, settings, _) = phone()
+
+        store.writeObject("skills.json", JSONObject().put("x", 1))
+        engine(store, settings, server).sync()
+        val old = server.rev
+
+        store.writeObject("skills.json", JSONObject().put("x", 1).put("y", 2))
+        engine(store, settings, server).sync()
+
+        val report = engine(store, settings, server).restore(old)
+
+        assertTrue(report.ok)
+        assertEquals(
+            "knowledge gained after the bad revision must survive the rollback",
+            2,
+            store.readObject("skills.json").optInt("y"),
+        )
+    }
+
+    @Test
+    fun `a rollback is a new revision, not a rewrite of history`() {
+        val server = FakeServer()
+        val (store, settings, _) = phone()
+        store.writeObject("skills.json", JSONObject().put("x", 1))
+        engine(store, settings, server).sync()
+        val first = server.rev
+
+        store.writeObject("skills.json", JSONObject().put("x", 2))
+        engine(store, settings, server).sync()
+
+        val report = engine(store, settings, server).restore(first)
+
+        assertTrue(report.ok)
+        assertTrue("history must move forward", server.rev > first + 1)
+        assertEquals(
+            "every revision is retained, including the one written by the rollback",
+            3,
+            server.revisions.size,
+        )
+    }
+
+    @Test
+    fun `an ordinary sync still lets the running phone win on scalars`() {
+        val server = FakeServer()
+        val (store, settings, _) = phone()
+        store.writeObject("pupil_phase.json", JSONObject().put("phase", "APPRENTICE"))
+        engine(store, settings, server).sync()
+
+        // Another device claims a lower phase; a normal sync must not walk the ladder back.
+        val other = FakeServer()
+        other.files.put("pupil_phase.json", JSONObject().put("phase", "STUDENT"))
+        other.rev = 5
+
+        store.writeObject("skills.json", JSONObject().put("s", 1))
+        val report = engine(store, settings, server).sync()
+
+        assertTrue(report.ok)
+        assertEquals(
+            "the rollback flag must not leak into ordinary sync",
+            "APPRENTICE",
+            store.readObject("pupil_phase.json").optString("phase"),
+        )
+    }
+
+    @Test
+    fun `restoring a revision that does not exist is refused, not silently ignored`() {
+        val server = FakeServer()
+        val (store, settings, _) = phone()
+        store.writeObject("skills.json", JSONObject().put("x", 1))
+        engine(store, settings, server).sync()
+
+        val report = engine(store, settings, server).restore(999)
+
+        assertFalse(report.ok)
+        assertTrue("the reason must be stated", report.message.isNotBlank())
+        assertEquals("and local state must be untouched", 1, store.readObject("skills.json").optInt("x"))
+    }
+
+    @Test
+    fun `the revision list is readable from the UI layer`() {
+        val server = FakeServer()
+        val (store, settings, _) = phone()
+        store.writeObject("skills.json", JSONObject().put("x", 1))
+        engine(store, settings, server).sync()
+        store.writeObject("skills.json", JSONObject().put("x", 2))
+        engine(store, settings, server).sync()
+
+        val list = engine(store, settings, server).revisions()
+
+        assertEquals(2, list.size)
+        assertEquals("newest first", 2, list.first().rev)
+        assertTrue("each revision names its files", list.first().files.isNotEmpty())
     }
 }

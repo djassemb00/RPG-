@@ -242,6 +242,55 @@ class SyncContractTest {
         )
     }
 
+    /**
+     * The server kept every revision from the day it was built, and until now the only way to
+     * reach one was to call the HTTP endpoint by hand. A safety net that only engineers can
+     * use is not a safety net; it is a feature that looks finished in a diff.
+     */
+    @Test
+    fun `rollback is reachable from the screen, not only from the api`() {
+        val screen = text("app/src/main/java/ai/djb/agent/ui/CloudScreen.kt")
+        val vm = text("app/src/main/java/ai/djb/agent/ui/AgentViewModel.kt")
+        val root = text("app/src/main/java/ai/djb/agent/ui/AgentRoot.kt")
+
+        assertTrue("the screen must offer loading the revision list", screen.contains("onLoadRevisions"))
+        assertTrue("and a button per revision to restore it", screen.contains("onRestore"))
+        assertTrue("the view model must implement both", vm.contains("fun loadRevisions()") && vm.contains("fun restoreRevision("))
+        assertTrue("and they must be wired from the root", root.contains("onLoadRevisions") && root.contains("onRestore"))
+
+        // "Never asked" and "nothing stored" must not look identical on screen.
+        assertTrue(
+            "an empty list before the first fetch must not claim there are no backups",
+            screen.contains("revisionsLoaded"),
+        )
+    }
+
+    @Test
+    fun `rollback cannot silently delete newer learning`() {
+        val engine = text("app/src/main/java/ai/djb/agent/core/SyncEngine.kt")
+        // `revisions()` is declared before `restore()` in the file, so a substring bounded by
+        // both would have its ends reversed. Bound it by the next declaration instead.
+        val from = engine.indexOf("fun restore(rev: Int)")
+        val to = engine.indexOf("private fun device()", from).let {
+            if (it > from) it else engine.length
+        }
+        val restore = engine.substring(from, to)
+
+        assertTrue(
+            "a rollback must merge with the preferred side flipped, or it does nothing to " +
+                "scalar fields like the pupil's phase — a real bug caught by running the logic",
+            restore.contains("preferIncoming = true"),
+        )
+        assertTrue(
+            "and it must push forward afterwards rather than rewriting the server state",
+            restore.contains("sync()"),
+        )
+        assertTrue(
+            "the ordinary merge must keep its own rule, or every plain sync becomes a rollback",
+            engine.contains("preferIncoming: Boolean = false"),
+        )
+    }
+
     @Test
     fun `the sync payload is defined once, by the backup list`() {
         val engine = text("app/src/main/java/ai/djb/agent/core/SyncEngine.kt")

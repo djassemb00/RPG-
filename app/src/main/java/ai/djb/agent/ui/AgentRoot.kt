@@ -331,6 +331,8 @@ fun AgentRoot(app: AgentApp) {
                     onProbe = { vm.probeCloud() },
                     onPush = { vm.pushToCloud() },
                     onToggleAutoSync = { vm.toggleAutoSync(it) },
+                    onLoadRevisions = { vm.loadRevisions() },
+                    onRestore = { vm.restoreRevision(it) },
                     onSaveGitHub = { token, repo, branch -> vm.saveGitHub(token, repo, branch) },
                 )
                 Tab.SOUL -> SoulScreen(

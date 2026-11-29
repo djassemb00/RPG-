@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="ai.djb.agent.skills.SkillRuntimeTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-11-29T13:20:37" hostname="runnervm3lb7s" time="0.048">
+<testsuite name="ai.djb.agent.skills.SkillRuntimeTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-11-29T21:38:49" hostname="runnervm3lb7s" time="0.04">
   <properties/>
-  <testcase name="a branch does not run when it should not" classname="ai.djb.agent.skills.SkillRuntimeTest" time="0.034"/>
-  <testcase name="retry re-runs a flaky step and succeeds on the second attempt" classname="ai.djb.agent.skills.SkillRuntimeTest" time="0.002"/>
+  <testcase name="a branch does not run when it should not" classname="ai.djb.agent.skills.SkillRuntimeTest" time="0.027"/>
+  <testcase name="retry re-runs a flaky step and succeeds on the second attempt" classname="ai.djb.agent.skills.SkillRuntimeTest" time="0.001"/>
   <testcase name="placeholders are substituted from params and captured outputs" classname="ai.djb.agent.skills.SkillRuntimeTest" time="0.001"/>
-  <testcase name="stop_on_error false lets the plan continue" classname="ai.djb.agent.skills.SkillRuntimeTest" time="0.0"/>
+  <testcase name="stop_on_error false lets the plan continue" classname="ai.djb.agent.skills.SkillRuntimeTest" time="0.002"/>
   <testcase name="retry is bounded and reported honestly" classname="ai.djb.agent.skills.SkillRuntimeTest" time="0.001"/>
-  <testcase name="not_contains inverts the match" classname="ai.djb.agent.skills.SkillRuntimeTest" time="0.006"/>
+  <testcase name="not_contains inverts the match" classname="ai.djb.agent.skills.SkillRuntimeTest" time="0.005"/>
   <testcase name="executed count includes branch steps so reports are not misleading" classname="ai.djb.agent.skills.SkillRuntimeTest" time="0.001"/>
   <testcase name="an exception in a step becomes an error result, not a crash" classname="ai.djb.agent.skills.SkillRuntimeTest" time="0.001"/>
-  <testcase name="a failing step stops the plan by default" classname="ai.djb.agent.skills.SkillRuntimeTest" time="0.001"/>
+  <testcase name="a failing step stops the plan by default" classname="ai.djb.agent.skills.SkillRuntimeTest" time="0.0"/>
   <testcase name="a branch runs only when the result matches" classname="ai.djb.agent.skills.SkillRuntimeTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

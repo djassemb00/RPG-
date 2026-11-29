@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="ai.djb.agent.core.CodeTextTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-29T13:20:35" hostname="runnervm3lb7s" time="0.002">
+<testsuite name="ai.djb.agent.core.CodeTextTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-29T21:38:47" hostname="runnervm3lb7s" time="0.002">
   <properties/>
-  <testcase name="braces inside a block comment do not count" classname="ai.djb.agent.core.CodeTextTest" time="0.0"/>
+  <testcase name="braces inside a block comment do not count" classname="ai.djb.agent.core.CodeTextTest" time="0.001"/>
   <testcase name="an unclosed block comment is detected" classname="ai.djb.agent.core.CodeTextTest" time="0.0"/>
-  <testcase name="char literals containing a quote do not open a string" classname="ai.djb.agent.core.CodeTextTest" time="0.001"/>
+  <testcase name="char literals containing a quote do not open a string" classname="ai.djb.agent.core.CodeTextTest" time="0.0"/>
   <testcase name="braces inside a line comment do not count" classname="ai.djb.agent.core.CodeTextTest" time="0.0"/>
   <testcase name="braces inside string literals do not count" classname="ai.djb.agent.core.CodeTextTest" time="0.0"/>
-  <testcase name="raw strings do not terminate on a single quote" classname="ai.djb.agent.core.CodeTextTest" time="0.0"/>
+  <testcase name="raw strings do not terminate on a single quote" classname="ai.djb.agent.core.CodeTextTest" time="0.001"/>
   <testcase name="nested block comments are tracked by depth" classname="ai.djb.agent.core.CodeTextTest" time="0.0"/>
   <testcase name="a balanced comment is not a trap" classname="ai.djb.agent.core.CodeTextTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
