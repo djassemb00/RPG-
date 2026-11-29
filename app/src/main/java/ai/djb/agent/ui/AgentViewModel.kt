@@ -94,6 +94,12 @@ data class UiState(
     val pupilReview: Boolean = true,
     /** A readable status of the ladder, recomputed from disk on every refresh. */
     val pupilReport: String = "",
+    /** Answer from an on-device model. Off by default; a 1GB download is not a default. */
+    val localModelEnabled: Boolean = false,
+    /** What this phone can run, what is installed, and why anything is refused. */
+    val localReport: String = "",
+    /** A model id the owner picked, or empty. */
+    val localModelId: String = "",
     val autoLearn: Boolean = true,
     val cloudConfigured: Boolean = false,
     val soulBorn: Boolean = false,
@@ -176,6 +182,11 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
                 val pupil = ai.djb.agent.core.PupilStore(app.store)
                 ai.djb.agent.core.Mentorship.report(pupil.phase(), pupil.progress())
             }.getOrDefault(""),
+            localModelEnabled = s.localModelEnabled,
+            localModelId = runCatching {
+                ai.djb.agent.core.LocalModelStore(app.store).state().modelId
+            }.getOrDefault(""),
+            localReport = runCatching { localModelReport() }.getOrDefault(""),
             autoLearn = s.autoLearn,
             cloud = _state.value.cloud.copy(
                 url = s.cloudUrl,
@@ -329,6 +340,77 @@ class AgentViewModel(private val app: AgentApp) : ViewModel() {
             if (enabled) "المراجعة مفعّلة: المزوّد يصحّح إجاباتي وحدي، ومنها أستحق الاستقلال."
             else "أوقفت المراجعة: سأجيب كما تعلّمت، لكن لا شيء سيُقيَّم، فلن أرتقي ولن أُخفَّض."
         )
+        refreshSettings()
+    }
+
+    /**
+     * The state of the on-device model, in words the owner can act on.
+     *
+     * Built from the device's own numbers rather than a fixed table: the same APK is
+     * installed on phones that differ by 8GB of memory, and telling a small phone it can
+     * run a model it cannot is the fastest way to a crash the owner blames on the app.
+     */
+    private fun localModelReport(): String = buildString {
+        val stats = ai.djb.agent.tools.DeviceMemory.read(app)
+        val store = ai.djb.agent.core.LocalModelStore(app.store)
+        val state = store.state()
+
+        if (stats.totalRam <= 0) {
+            appendLine("تعذّر قراءة ذاكرة الجهاز، فلا أضمن أي نموذج.")
+        } else {
+            val gb = { b: Long -> "%.1fGB".format(b / (1024.0 * 1024 * 1024)) }
+            appendLine("هاتفك: ذاكرة ${gb(stats.totalRam)} · مساحة حرة ${gb(stats.freeDisk)}")
+            val best = ai.djb.agent.core.LocalModel.bestFor(stats.totalRam, stats.freeDisk)
+            appendLine(
+                if (best == null) "لا نموذج يناسب هذا الهاتف — المزوّد هو الطريق الوحيد."
+                else "الأنسب لهاتفك: ${best.label} (${best.megabytes}MB)"
+            )
+        }
+
+        appendLine()
+        if (state.modelId.isBlank()) {
+            appendLine("لم تختر نموذجًا.")
+        } else {
+            val model = ai.djb.agent.core.LocalModel.byId(state.modelId)
+            appendLine("المختار: ${model?.label ?: state.modelId}")
+            val verified = store.verifyDetailed()
+            appendLine(
+                if (verified.isSuccess) "الملف: متحقق ✓"
+                else "الملف: ${verified.exceptionOrNull()?.message}"
+            )
+        }
+        if (!app.localRuntime.available()) {
+            appendLine()
+            appendLine(ai.djb.agent.core.LocalRuntime.Absent.notInstalledNote)
+        }
+        appendLine()
+        append(ai.djb.agent.core.LocalModel.honestyNote)
+    }
+
+    /** Turns the local model on or off, and states the cost of each direction. */
+    fun setLocalModelEnabled(enabled: Boolean) {
+        app.settings.localModelEnabled = enabled
+        noteVoice(
+            if (enabled) {
+                "فعّلت النموذج المحلي: سأجيب من الهاتف بلا إنترنت، بعد أن يتفوّق على المزوّد في القياس."
+            } else {
+                "أوقفت النموذج المحلي: المزوّد يجيب، والملف يبقى على القرص حتى تحذفه."
+            }
+        )
+        refreshSettings()
+    }
+
+    /** Records the owner's chosen model id from the catalog. */
+    fun chooseLocalModel(id: String) {
+        val model = ai.djb.agent.core.LocalModel.byId(id)
+        if (model == null) {
+            noteVoice("معرّف غير معروف: $id")
+            return
+        }
+        runCatching {
+            ai.djb.agent.core.LocalModelStore(app.store).choose(model.id, expectedSha256 = "")
+        }
+        noteVoice("اخترت ${model.label}. الخطوة التالية: درّبه بدفتر Colab وأدخل بصمته.")
         refreshSettings()
     }
 

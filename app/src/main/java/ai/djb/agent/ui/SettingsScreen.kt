@@ -49,6 +49,8 @@ fun SettingsScreen(
     onTogglePupil: (Boolean) -> Unit = {},
     onTogglePupilReview: (Boolean) -> Unit = {},
     onResetPupil: () -> Unit = {},
+    onToggleLocalModel: (Boolean) -> Unit = {},
+    onChooseLocalModel: (String) -> Unit = {},
 ) {
     var name by remember(state.agentName) { mutableStateOf(state.agentName) }
     var autonomy by remember(state.autonomy) { mutableStateOf(state.autonomy) }
@@ -63,6 +65,7 @@ fun SettingsScreen(
     var pupil by remember(state.pupilEnabled) { mutableStateOf(state.pupilEnabled) }
     var review by remember(state.pupilReview) { mutableStateOf(state.pupilReview) }
     var confirmReset by remember { mutableStateOf(false) }
+    var localModel by remember(state.localModelEnabled) { mutableStateOf(state.localModelEnabled) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -224,6 +227,51 @@ fun SettingsScreen(
                     }) {
                         Text("تأكيد: انسَ كل الدروس", color = MaterialTheme.colorScheme.error)
                     }
+                }
+            }
+        }
+        item {
+            Text(
+                "النموذج المحلي",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            MonoLabel(
+                "تدريب النموذج يحدث على GPU مستعار (Colab مجاني)، لا على الهاتف. " +
+                    "الهاتف يشغّل الملف الناتج فقط — بلا إنترنت وبلا تكلفة."
+            )
+        }
+        item {
+            Column(Modifier.fillMaxWidth()) {
+                MonoLabel(state.localReport.ifBlank { "لم يُقس بعد." })
+            }
+        }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("أجب من نموذج الهاتف", style = MaterialTheme.typography.labelLarge)
+                    MonoLabel(ai.djb.agent.core.LocalModel.trialRule)
+                }
+                Switch(
+                    checked = localModel,
+                    onCheckedChange = {
+                        localModel = it
+                        onToggleLocalModel(it)
+                    },
+                )
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth()) {
+                MonoLabel("اختر النموذج (بعد التدريب):")
+                Spacer(Modifier.height(4.dp))
+                ai.djb.agent.core.LocalModel.catalog.forEach { model ->
+                    FilterChip(
+                        selected = state.localModelId == model.id,
+                        onClick = { onChooseLocalModel(model.id) },
+                        label = { Text("${model.label} · ${model.megabytes}MB") },
+                        modifier = Modifier.padding(end = 6.dp, bottom = 6.dp),
+                    )
                 }
             }
         }

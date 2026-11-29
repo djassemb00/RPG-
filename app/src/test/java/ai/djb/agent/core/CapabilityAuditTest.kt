@@ -40,12 +40,16 @@ class CapabilityAuditTest {
         pupilEnabled: Boolean = true,
         pupilPhase: Mentorship.Phase = Mentorship.Phase.STUDENT,
         pupilLessons: Int = 0,
+        localModelChosen: Boolean = false,
+        localModelVerified: Boolean = false,
+        localEngineInstalled: Boolean = false,
     ) = CapabilityAudit.Facts(
         providerConfigured, providerEnabled, providerFailing, accessibilityOn,
         shellAvailable, adbPaired, githubConfigured, workflowRegistered,
         hasRecognizer, microphoneGranted, speakEnabled,
         backgroundEnabled, backgroundRunning, nightShiftEnabled, nightShiftMode,
         pupilEnabled, pupilPhase, pupilLessons,
+        localModelChosen, localModelVerified, localEngineInstalled,
     )
 
     private fun statusOf(f: CapabilityAudit.Facts, name: CapabilityAudit.Name) =
@@ -232,6 +236,7 @@ class CapabilityAuditTest {
                 backgroundEnabled = true, backgroundRunning = true,
                 nightShiftEnabled = true, nightShiftMode = NightShift.Mode.PROPOSE,
                 pupilLessons = 12, pupilPhase = Mentorship.Phase.INDEPENDENT,
+                localModelChosen = true, localModelVerified = true, localEngineInstalled = true,
             )
         )
         assertTrue("with every capability enabled, nothing should be blocked: $report",
@@ -283,6 +288,44 @@ class CapabilityAuditTest {
             val cap = CapabilityAudit.audit(f).first { it.name == CapabilityAudit.Name.MENTORSHIP }
             assertEquals("at $phase the pupil is still learning", CapabilityAudit.Status.PARTIAL, cap.status)
         }
+    }
+
+    @Test
+    fun `a trained model with no engine reads as partial, never live`() {
+        // The most misleading state: weights present, verified, and nothing to run them.
+        // Saying "live" here would claim an answer the phone cannot produce.
+        val cap = CapabilityAudit.audit(
+            facts(localModelChosen = true, localModelVerified = true, localEngineInstalled = false)
+        ).first { it.name == CapabilityAudit.Name.LOCAL_MODEL }
+        assertEquals(CapabilityAudit.Status.PARTIAL, cap.status)
+        assertTrue("must name the missing engine", cap.missing.contains("محرّك"))
+    }
+
+    @Test
+    fun `an engine without verified weights is blocked`() {
+        // Downloads fail, hashes mismatch, and a file that is not the one asked for must
+        // never be reported as a working capability.
+        val cap = CapabilityAudit.audit(
+            facts(localModelChosen = true, localModelVerified = false, localEngineInstalled = true)
+        ).first { it.name == CapabilityAudit.Name.LOCAL_MODEL }
+        assertEquals(CapabilityAudit.Status.BLOCKED, cap.status)
+        assertTrue(cap.works.isBlank())
+        assertTrue("the fix is a checksum, so it must be named", cap.missing.contains("SHA-256"))
+    }
+
+    @Test
+    fun `the local model is live only when all three things are true`() {
+        val cap = CapabilityAudit.audit(
+            facts(localModelChosen = true, localModelVerified = true, localEngineInstalled = true)
+        ).first { it.name == CapabilityAudit.Name.LOCAL_MODEL }
+        assertEquals(CapabilityAudit.Status.LIVE, cap.status)
+    }
+
+    @Test
+    fun `no chosen model says where training actually happens`() {
+        val cap = CapabilityAudit.audit(facts()).first { it.name == CapabilityAudit.Name.LOCAL_MODEL }
+        assertEquals(CapabilityAudit.Status.BLOCKED, cap.status)
+        assertTrue("must not imply the phone trains", cap.missing.contains("GPU"))
     }
 
     @Test

@@ -252,6 +252,14 @@ fun AgentRoot(app: AgentApp) {
                         vm.resetPupil()
                         settingsVersion++
                     },
+                    onToggleLocalModel = { enabled ->
+                        vm.setLocalModelEnabled(enabled)
+                        settingsVersion++
+                    },
+                    onChooseLocalModel = { id ->
+                        vm.chooseLocalModel(id)
+                        settingsVersion++
+                    },
                 )
                 Tab.BACKUP -> {
                     // Storage Access Framework: the user picks where the file goes,

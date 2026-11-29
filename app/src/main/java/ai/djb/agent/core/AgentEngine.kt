@@ -216,6 +216,27 @@ class AgentEngine(
                 }
             }
 
+            // --- the local model, when one is installed and has earned the task ---------
+            // Ranked above the distilled memory because it can generalise over a lesson
+            // rather than replay it verbatim. Ranked below nothing else: if it is not
+            // ready, the pupil and then the provider answer exactly as before.
+            if (step == 1) {
+                localAnswer(task)?.let { answer ->
+                    bus.emit(AgentEvent.Log("من نموذج الهاتف"))
+                    bus.emit(AgentEvent.Answer(answer))
+                    messages += ChatMessage.assistant(answer)
+                    persistTurn(task, answer, messages)
+                    recordRun(
+                        startedAt, RunMetrics.Outcome.ANSWERED, step,
+                        toolCalls, toolErrors, denials, messages, modelMs,
+                    )
+                    // Graded by the same supervisor as the pupil: the local model gets no
+                    // easier standard than the memory it replaced.
+                    superviseLocal(task, answer)
+                    return
+                }
+            }
+
             // A student cannot answer aloud yet, but it must still be gradable: it drafts
             // in the background and the supervisor marks the draft. Without this the ladder
             // is unreachable — no answers means no grades means no promotion, ever.
@@ -476,6 +497,69 @@ class AgentEngine(
             source = source,
             phase = phase,
         )
+    }
+
+    /**
+     * The on-device model's attempt, or null when the provider should answer.
+     *
+     * Four gates, each of which has failed in real use somewhere: the owner switched it on,
+     * a file is present, that file still hashes to what the notebook printed, and an engine
+     * exists to load it. Only then does the ladder get a vote — and a model cannot buy
+     * independence with weights alone, so the phase check is the same one the memory obeys.
+     */
+    private suspend fun localAnswer(task: String): String? {
+        if (!settings.localModelEnabled) return null
+        if (!app.localRuntime.available()) return null
+
+        val model = app.localRuntime.loaded() ?: return null
+        val match = allLessonMatch(task) ?: return null
+        val phase = runCatching { pupil.phase() }.getOrDefault(Mentorship.Phase.STUDENT)
+        val mayAnswer = LocalModel.shouldAnswerLocally(
+            enabled = settings.localModelEnabled,
+            modelReady = true,
+            phase = phase,
+            hasMatch = LocalModel.safeToAnswer(match, task),
+        )
+        if (!mayAnswer) return null
+
+        // Generation takes seconds. This is already a suspend context, so it yields properly
+        // instead of pinning a thread while the owner waits.
+        val answer = runCatching {
+            app.localRuntime.generate(promptFor(task, match), maxTokens = 300).getOrNull()
+        }.getOrNull()?.takeIf { it.isNotBlank() }
+
+        // A model that loads but produces nothing is a bug, not a fallback: log it, then let
+        // the pupil and the provider take the turn as if it were not installed.
+        if (answer == null) store.appendLog(logLine("local_model_miss", model.id))
+        return answer
+    }
+
+    /** The prompt handed to the local model: the lesson it must stay anchored to. */
+    private fun promptFor(task: String, lesson: Mentorship.Lesson): String = buildString {
+        appendLine("أنت وكيل أندرويد. لديك خطة نجحت سابقًا في مهمة قريبة من هذه.")
+        appendLine("استعن بها ولا تخترع أدوات غير موجودة.")
+        appendLine()
+        appendLine("خطة سابقة: ${lesson.plan.take(600)}")
+        appendLine()
+        append("المهمة الآن: $task")
+    }
+
+    /**
+     * Has the supervisor grade a local answer.
+     *
+     * Deliberately the same call site as pupil review: a local model graded by a lenient
+     * standard would climb the ladder on its own say-so, which is precisely the failure
+     * the ladder exists to prevent.
+     */
+    private fun superviseLocal(task: String, answer: String) {
+        if (!settings.pupilReview || !client.hasUsableProvider()) return
+        scope.launch {
+            runCatching { grade(task, answer, lesson = null, kind = "local") }
+                .onFailure { e ->
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    store.appendLog(logLine("local_review_error", e.message.orEmpty()))
+                }
+        }
     }
 
     /** Records the teacher's answer as a lesson — no grading, just the plan that worked. */

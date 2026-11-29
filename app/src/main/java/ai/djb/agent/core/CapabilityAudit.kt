@@ -44,6 +44,7 @@ object CapabilityAudit {
         BACKGROUND("الخلفية: عمل والمحادثة مغلقة"),
         NIGHT_SHIFT("النوبة الليلية: تطوير ذاتي بلا مراقبة"),
         MENTORSHIP("التعلّم من المزوّد: تلميذ ثم مستقل ثم ناضج"),
+        LOCAL_MODEL("النموذج المحلي: جواب من الهاتف بلا إنترنت"),
     }
 
     enum class Status { LIVE, PARTIAL, BLOCKED }
@@ -77,6 +78,12 @@ object CapabilityAudit {
         /** The rung the pupil has actually reached. */
         val pupilPhase: Mentorship.Phase = Mentorship.Phase.STUDENT,
         val pupilLessons: Int = 0,
+        /** The owner chose a local model. */
+        val localModelChosen: Boolean = false,
+        /** A weights file is present AND its hash matched on the last check. */
+        val localModelVerified: Boolean = false,
+        /** An engine is actually installed that can load the file. */
+        val localEngineInstalled: Boolean = false,
     )
 
     data class Capability(
@@ -160,6 +167,33 @@ object CapabilityAudit {
     }
 
     /**
+     * The on-device model.
+     *
+     * Three separate things must all be true before this can read as live, and they are
+     * separate on purpose: chosen (a decision), verified (a file that is what it claims),
+     * installed engine (something that can execute it). Any two of the three produce a
+     * model that looks present and answers nothing — the most confusing state of all.
+     */
+    private fun localModel(f: Facts): Capability = when {
+        !f.localModelVerified -> Capability(
+            Name.LOCAL_MODEL, Status.BLOCKED,
+            missing = if (f.localModelChosen)
+                "اخترت نموذجًا لكن الملف غير متحقق. درّبه بدفتر Colab وأدخل بصمة SHA-256."
+            else
+                "لا نموذج محلي. التدريب يحدث على GPU مستعار (Colab مجاني)، والهاتف يشغّل الناتج فقط.",
+        )
+        !f.localEngineInstalled -> Capability(
+            Name.LOCAL_MODEL, Status.PARTIAL,
+            works = "الأوزان جاهزة ومتحققة البصمة",
+            missing = "محرّك التشغيل غير مثبّت في هذه النسخة — ملفات أصلية تُنزَّل اختياريًا.",
+        )
+        else -> Capability(
+            Name.LOCAL_MODEL, Status.LIVE,
+            works = "أجيب من نموذج على الهاتف بلا إنترنت ولا تكلفة، بعد أن يتفوّق على المزوّد في القياس",
+        )
+    }
+
+    /**
      * Judges each capability.
      *
      * Ordering matters in one place: a failing provider is reported *before* accessibility
@@ -175,6 +209,7 @@ object CapabilityAudit {
         background(f),
         nightShift(f),
         mentorship(f),
+        localModel(f),
     )
 
     private fun brain(f: Facts): Capability = when {

@@ -6,6 +6,7 @@ import ai.djb.agent.tools.AdbTools
 import ai.djb.agent.tools.BackupTools
 import ai.djb.agent.tools.AppControlTools
 import ai.djb.agent.tools.MemoryTools
+import ai.djb.agent.tools.LocalModelTools
 import ai.djb.agent.tools.MentorshipTools
 import ai.djb.agent.tools.PatternTools
 import ai.djb.agent.tools.ScheduleTools
@@ -162,6 +163,10 @@ class ToolRegistry(private val ctx: ToolContext) {
         // --- mentorship: what it learned from the teacher, and how well it is doing ---
         register(MentorshipTools.PupilStatus())
         register(MentorshipTools.PupilLessons())
+
+        // --- the on-device model: what this phone can run, and what it may answer ---
+        register(LocalModelTools.LocalModelStatus())
+        register(LocalModelTools.ChooseLocalModel())
 
         // --- growth: judge itself from its own record ---
         register(GrowthTools.Assess())
