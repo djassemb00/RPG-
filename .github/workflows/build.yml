@@ -268,6 +268,10 @@ jobs:
           If an older build is already installed, that one predates the fixed signature and
           must be uninstalled once. After that, updates install in place."
           gh release edit "$TAG" --title "djb ai — APK" 2>/dev/null || true
+          # The old debug APK is actively harmful: its URL is what people already have
+          # bookmarked, and installing it re-splits the app identity. Remove it so the only
+          # download is the one that upgrades in place.
+          gh release delete-asset "$TAG" app-debug.apk --yes 2>/dev/null || true
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$APK_PATH" --clobber
             gh release edit "$TAG" --notes "$NOTES" 2>/dev/null || true
